@@ -33,9 +33,7 @@
     kreatif: { judul: 'Dunia Kreatif & Seni', list: ['animator', 'fotografer', 'musisi'] }
   };
 
-  /* Kuis tiap profesi berisi 5 soal:
-     2 soal dari misi (js/misi.js), 1 soal pelajaran lain (SOAL_CAMPUR), dan 2 soal profesi (SOAL_PROFESI).
-     Kelas IV mendapat soal Tugas dan Pendidikan, kelas V mendapat Keterampilan dan Pendidikan.
+  /* Soal tentang profesi, dipakai pada titik 1, 4, dan 5 di Peta Cita.
      Format: [pertanyaan, jawaban benar, salah, salah, salah, penjelasan, jenis] */
   window.SOAL_PROFESI = {
     nelayan: {
@@ -214,11 +212,31 @@
     }
   };
 
-  /* Menyusun 5 soal kuis sesuai kelas siswa ('IV' atau 'V') */
-  window.soalKuis = (id, kelas) => {
-    const misi = MISI[id][kelas], profesi = SOAL_PROFESI[id];
-    const [satu, dua] = misi.kuis.map(s => [...s, misi.mapel]);
-    return [satu, kelas === 'IV' ? profesi.Tugas : profesi.Keterampilan, dua, SOAL_CAMPUR[id][kelas], profesi.Pendidikan];
+  /* Menyusun soal kuis untuk titik ke-t (0-4) pada Peta Cita, sesuai kelas siswa ('IV' atau 'V') */
+  window.soalTitik = (id, kelas, t) => {
+    const satu = MISI[id][kelas], dua = MISI2[id][kelas], q = SOAL_PROFESI[id], p = PROFESI[id];
+    // tiga profesi acak dari dunia lain sebagai pilihan yang salah
+    const lain = Object.keys(PROFESI).filter(x => PROFESI[x].area !== p.area).sort(() => Math.random() - 0.5).slice(0, 3);
+    if (t === 0) return [q.Tugas,
+      [`Alat atau bahan yang dipakai ${p.nama} saat bekerja adalah...`, ALAT[id][0], ...lain.map(x => ALAT[x][0]), `${ALAT[id][0]} membantu pekerjaan ${p.nama}.`, 'Tugas'],
+      [`Manakah pekerjaan sehari-hari ${p.nama}?`, p.tugas, ...lain.map(x => PROFESI[x].tugas), p.profil, 'Tugas']];
+    if (t === 1) return [...satu.kuis.map(s => [...s, satu.mapel]), SOAL_CAMPUR[id][kelas]];
+    if (t === 2) return dua.kuis.map(s => [...s, dua.mapel]);
+    if (t === 3) return [q.Keterampilan, q.Pendidikan,
+      [`Jalur sekolah yang cocok untuk menjadi ${p.nama} adalah...`, p.sekolah, ...lain.map(x => PROFESI[x].sekolah), `${p.nama}: ${p.sekolah}`, 'Pendidikan']];
+    return [[...satu.latihan, satu.mapel], q.Tugas, [...dua.latihan, dua.mapel], q.Keterampilan, q.Pendidikan];
+  };
+
+  /* Data dari versi lama menyimpan penilaian "seru" sebagai angka, misalnya { nelayan: 3 }.
+     Di sini diubah ke bentuk sekarang, { 'nelayan-1': ['IPA', 3] }, supaya rekap guru tetap terbaca. */
+  window.rapikanProgres = (progres, kelas) => {
+    const lama = (progres && progres.rasa) || {}, baru = {};
+    Object.entries(lama).forEach(([id, v]) => {
+      if (Array.isArray(v)) baru[id] = v;
+      else if (MISI[id]) baru[id + '-1'] = [MISI[id][kelas === 'V' ? 'V' : 'IV'].mapel, Number(v)];
+    });
+    if (progres) progres.rasa = baru;
+    return progres;
   };
 
   /* Alat kerja untuk permainan Cocokkan Alat: [nama alat, ikon] */
