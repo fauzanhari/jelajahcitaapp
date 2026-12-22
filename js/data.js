@@ -33,140 +33,207 @@
     kreatif: { judul: 'Dunia Kreatif & Seni', list: ['animator', 'fotografer', 'musisi'] }
   };
 
-  // Format soal: [pertanyaan, jawaban benar, salah, salah, salah, penjelasan, mata pelajaran]
-  window.KUIS = {
-    nelayan: [
-      ["Pak Amir menangkap 24 ekor ikan pada pagi hari dan 18 ekor pada sore hari. Berapa jumlah ikannya?", "42 ekor", "32 ekor", "44 ekor", "52 ekor", "24 + 18 = 42 ekor.", "Matematika"],
-      ["Dengan organ apakah ikan bernapas di dalam air?", "Insang", "Paru-paru", "Kulit kering", "Sirip", "Insang menyerap oksigen yang larut dalam air.", "IPA"],
-      ["Harga 1 kg ikan Rp25.000. Berapa uang yang diterima jika terjual 6 kg?", "Rp150.000", "Rp125.000", "Rp175.000", "Rp31.000", "6 × Rp25.000 = Rp150.000.", "Matematika"],
-      ["Nelayan tradisional berangkat melaut pada malam hari dengan memanfaatkan...", "Angin darat", "Angin laut", "Angin puting beliung", "Angin gunung", "Pada malam hari angin bertiup dari darat ke laut.", "IPA"],
-      ["Hasil tangkapan 96 ikan dibagi rata ke dalam 8 keranjang. Berapa isi tiap keranjang?", "12 ikan", "10 ikan", "14 ikan", "88 ikan", "96 : 8 = 12 ikan.", "Matematika"]
-    ],
-    penyuluh: [
-      ["Sebuah kolam diisi 500 benih ikan. Sebanyak 45 benih mati. Berapa benih yang masih hidup?", "455 ekor", "445 ekor", "465 ekor", "545 ekor", "500 - 45 = 455 ekor.", "Matematika"],
-      ["Kincir air di tambak berguna untuk...", "Menambah oksigen di dalam air", "Membuat air menjadi asin", "Mengusir hujan", "Memanaskan ikan", "Percikan air membantu oksigen dari udara larut ke air.", "IPA"],
-      ["Kolam berukuran panjang 8 m dan lebar 5 m. Berapa luasnya?", "40 m²", "13 m²", "26 m²", "45 m²", "Luas = 8 × 5 = 40 m².", "Matematika"],
-      ["Ikan baik untuk pertumbuhan tubuh karena banyak mengandung...", "Protein", "Serat kayu", "Plastik", "Pasir", "Protein membantu membangun dan memperbaiki tubuh.", "IPA"],
-      ["Satu kolam diberi 3 kg pakan setiap hari. Berapa pakan untuk 2 minggu?", "42 kg", "6 kg", "21 kg", "36 kg", "2 minggu = 14 hari, 14 × 3 = 42 kg.", "Matematika"]
-    ],
-    kelautan: [
-      ["Seorang penyelam turun 12 meter, lalu turun lagi 9 meter. Berapa kedalamannya sekarang?", "21 meter", "3 meter", "19 meter", "23 meter", "12 + 9 = 21 meter.", "Matematika"],
-      ["Pasang surut air laut terutama dipengaruhi oleh gaya tarik...", "Bulan", "Awan", "Pelangi", "Kapal", "Gravitasi Bulan menarik air laut sehingga terjadi pasang.", "IPA"],
-      ["Kapal riset berlayar 15 km setiap jam. Berapa jarak yang ditempuh dalam 4 jam?", "60 km", "19 km", "45 km", "64 km", "15 × 4 = 60 km.", "Matematika"],
-      ["Garam dapat diperoleh dari air laut melalui proses...", "Penguapan", "Pembekuan", "Pengembunan", "Pelapukan", "Air menguap oleh panas matahari, garamnya tertinggal.", "IPA"],
-      ["Dari 80 sampel air laut, setengahnya sudah diperiksa. Berapa yang sudah diperiksa?", "40 sampel", "20 sampel", "60 sampel", "78 sampel", "1/2 × 80 = 40 sampel.", "Matematika"]
-    ],
-    konservasi: [
-      ["Ada 3 sarang penyu, masing-masing berisi 90 telur. Berapa jumlah seluruh telur?", "270 butir", "93 butir", "180 butir", "370 butir", "3 × 90 = 270 butir.", "Matematika"],
-      ["Penyu termasuk kelompok hewan...", "Reptil", "Ikan", "Amfibi", "Mamalia", "Penyu adalah reptil yang bernapas dengan paru-paru.", "IPA"],
-      ["Dari 200 bibit bakau, sebanyak 135 sudah ditanam. Berapa sisanya?", "65 bibit", "55 bibit", "75 bibit", "335 bibit", "200 - 135 = 65 bibit.", "Matematika"],
-      ["Akar tanaman bakau berguna untuk mencegah...", "Abrasi pantai", "Gerhana", "Hujan", "Gempa bumi", "Akar bakau menahan kikisan ombak.", "IPA"],
-      ["Sebanyak 48 relawan dibagi menjadi 6 kelompok sama banyak. Berapa orang tiap kelompok?", "8 orang", "6 orang", "9 orang", "42 orang", "48 : 6 = 8 orang.", "Matematika"]
-    ],
-    dokter: [
-      ["Dokter memeriksa 8 pasien setiap jam. Berapa pasien yang diperiksa dalam 5 jam?", "40 pasien", "13 pasien", "35 pasien", "45 pasien", "8 × 5 = 40 pasien.", "Matematika"],
-      ["Organ yang berfungsi memompa darah ke seluruh tubuh adalah...", "Jantung", "Lambung", "Paru-paru", "Ginjal", "Jantung berdetak untuk mengalirkan darah.", "IPA"],
-      ["Jantung Rani berdetak 20 kali dalam 15 detik. Berapa kali dalam 1 menit?", "80 kali", "35 kali", "60 kali", "300 kali", "1 menit = 4 × 15 detik, jadi 4 × 20 = 80 kali.", "Matematika"],
-      ["Pertukaran oksigen dan karbon dioksida saat bernapas terjadi di...", "Paru-paru", "Usus", "Hati", "Tulang", "Di paru-paru, oksigen masuk ke darah.", "IPA"],
-      ["Suhu badan Budi 39 °C, lalu turun 2 °C. Berapa suhunya sekarang?", "37 °C", "35 °C", "36 °C", "41 °C", "39 - 2 = 37 °C.", "Matematika"]
-    ],
-    perawat: [
-      ["Pasien minum obat 3 kali sehari. Berapa kali ia minum obat dalam 5 hari?", "15 kali", "8 kali", "12 kali", "18 kali", "3 × 5 = 15 kali.", "Matematika"],
-      ["Alat untuk mengukur suhu tubuh adalah...", "Termometer", "Barometer", "Penggaris", "Kompas", "Termometer menunjukkan suhu badan.", "IPA"],
-      ["Perawat datang pukul 07.00 dan bekerja selama 8 jam. Pukul berapa ia pulang?", "15.00", "14.00", "16.00", "18.00", "07.00 + 8 jam = 15.00.", "Matematika"],
-      ["Mencuci tangan dengan sabun berguna untuk...", "Menghilangkan kuman penyakit", "Menambah tinggi badan", "Membuat tangan kebal panas", "Menghilangkan rasa lapar", "Sabun membantu melepas kuman dari kulit.", "IPA"],
-      ["Ada 36 perban yang dibagi rata ke 4 ruangan. Berapa perban tiap ruangan?", "9 perban", "8 perban", "12 perban", "32 perban", "36 : 4 = 9 perban.", "Matematika"]
-    ],
-    dokterhewan: [
-      ["Dokter hewan memvaksin 14 kucing dan 23 ayam. Berapa hewan seluruhnya?", "37 hewan", "27 hewan", "35 hewan", "47 hewan", "14 + 23 = 37 hewan.", "Matematika"],
-      ["Hewan yang hanya memakan tumbuhan disebut...", "Herbivora", "Karnivora", "Omnivora", "Insektivora", "Sapi dan kambing termasuk herbivora.", "IPA"],
-      ["Seekor sapi makan 30 kg rumput sehari. Berapa kg rumput dalam seminggu?", "210 kg", "37 kg", "180 kg", "300 kg", "30 × 7 = 210 kg.", "Matematika"],
-      ["Hewan yang menyusui anaknya termasuk...", "Mamalia", "Reptil", "Burung", "Ikan", "Kucing, sapi, dan kambing adalah mamalia.", "IPA"],
-      ["Berat anak kambing 12 kg, sebulan kemudian 17 kg. Berapa kenaikannya?", "5 kg", "4 kg", "7 kg", "29 kg", "17 - 12 = 5 kg.", "Matematika"]
-    ],
-    apoteker: [
-      ["Satu strip berisi 10 tablet. Berapa tablet dalam 7 strip?", "70 tablet", "17 tablet", "60 tablet", "77 tablet", "7 × 10 = 70 tablet.", "Matematika"],
-      ["Tanaman berikut yang sering dipakai sebagai obat keluarga adalah...", "Jahe", "Rumput plastik", "Eceng gondok", "Ilalang", "Jahe dapat membantu menghangatkan badan.", "IPA"],
-      ["Botol sirup berisi 60 ml. Sekali minum 5 ml. Cukup untuk berapa kali minum?", "12 kali", "10 kali", "15 kali", "55 kali", "60 : 5 = 12 kali.", "Matematika"],
-      ["Gula yang diaduk dalam air akan...", "Larut", "Membeku", "Menyala", "Mengembun", "Gula larut dan tercampur merata dalam air.", "IPA"],
-      ["Harga obat Rp12.500. Dibayar Rp20.000. Berapa kembaliannya?", "Rp7.500", "Rp8.500", "Rp6.500", "Rp32.500", "Rp20.000 - Rp12.500 = Rp7.500.", "Matematika"]
-    ],
-    guru: [
-      ["Ada 28 siswa dibagi menjadi 4 kelompok. Berapa siswa tiap kelompok?", "7 siswa", "6 siswa", "8 siswa", "24 siswa", "28 : 4 = 7 siswa.", "Matematika"],
-      ["Kita dapat melihat benda karena benda tersebut...", "Memantulkan cahaya ke mata", "Mengeluarkan bunyi", "Menyerap semua cahaya", "Berukuran berat", "Cahaya yang dipantulkan benda masuk ke mata.", "IPA"],
-      ["Bu Guru membagikan 3 buku kepada setiap siswa. Berapa buku untuk 25 siswa?", "75 buku", "28 buku", "65 buku", "85 buku", "25 × 3 = 75 buku.", "Matematika"],
-      ["Perubahan wujud dari es menjadi air disebut...", "Mencair", "Membeku", "Menguap", "Menyublim", "Es mencair ketika terkena panas.", "IPA"],
-      ["Pecahan yang senilai dengan 1/2 adalah...", "2/4", "1/4", "2/3", "3/4", "1/2 = 2/4.", "Matematika"]
-    ],
-    dosen: [
-      ["Dosen memeriksa 45 tugas dan masih ada 27 tugas lagi. Berapa jumlah semua tugas?", "72 tugas", "62 tugas", "18 tugas", "82 tugas", "45 + 27 = 72 tugas.", "Matematika"],
-      ["Sumber energi panas dan cahaya terbesar bagi Bumi adalah...", "Matahari", "Bulan", "Lampu", "Api unggun", "Matahari menghangatkan dan menerangi Bumi.", "IPA"],
-      ["Satu kelas kuliah berlangsung 50 menit. Berapa menit untuk 3 kelas?", "150 menit", "53 menit", "100 menit", "180 menit", "3 × 50 = 150 menit.", "Matematika"],
-      ["Planet tempat kita tinggal adalah...", "Bumi", "Mars", "Venus", "Jupiter", "Bumi memiliki air dan udara untuk kehidupan.", "IPA"],
-      ["Keliling persegi dengan sisi 9 cm adalah...", "36 cm", "18 cm", "27 cm", "81 cm", "Keliling = 4 × 9 = 36 cm.", "Matematika"]
-    ],
-    peneliti: [
-      ["Tinggi kecambah 3 cm pada hari Senin dan 11 cm pada hari Jumat. Berapa pertambahannya?", "8 cm", "7 cm", "9 cm", "14 cm", "11 - 3 = 8 cm.", "Matematika"],
-      ["Alat untuk melihat benda yang sangat kecil, seperti sel, adalah...", "Mikroskop", "Teleskop", "Periskop", "Stetoskop", "Mikroskop memperbesar bayangan benda kecil.", "IPA"],
-      ["Data suhu: 28, 30, dan 32 °C. Berapa rata-ratanya?", "30 °C", "29 °C", "31 °C", "90 °C", "(28 + 30 + 32) : 3 = 30 °C.", "Matematika"],
-      ["Agar bisa berkecambah, biji kacang hijau paling membutuhkan...", "Air", "Minyak", "Pasir kering", "Garam banyak", "Air membangunkan biji sehingga mulai tumbuh.", "IPA"],
-      ["Dalam 1 liter air terdapat berapa mililiter?", "1.000 ml", "10 ml", "100 ml", "10.000 ml", "1 liter = 1.000 ml.", "Matematika"]
-    ],
-    kepsek: [
-      ["Sekolah memiliki 6 kelas, masing-masing 24 siswa. Berapa jumlah siswanya?", "144 siswa", "30 siswa", "124 siswa", "164 siswa", "6 × 24 = 144 siswa.", "Matematika"],
-      ["Menanam pohon di halaman sekolah membuat udara segar karena pohon menghasilkan...", "Oksigen", "Asap", "Debu", "Karbon dioksida saja", "Saat fotosintesis, tumbuhan melepaskan oksigen.", "IPA"],
-      ["Dana buku Rp500.000 sudah dipakai Rp325.000. Berapa sisanya?", "Rp175.000", "Rp125.000", "Rp275.000", "Rp825.000", "Rp500.000 - Rp325.000 = Rp175.000.", "Matematika"],
-      ["Sampah yang mudah membusuk adalah...", "Daun kering", "Botol plastik", "Kaleng", "Kaca", "Daun termasuk sampah organik.", "IPA"],
-      ["Ada 120 kursi disusun menjadi 10 baris sama banyak. Berapa kursi tiap baris?", "12 kursi", "10 kursi", "20 kursi", "110 kursi", "120 : 10 = 12 kursi.", "Matematika"]
-    ],
-    programmer: [
-      ["Pola angka pada program: 2, 4, 8, 16, ... Angka berikutnya adalah...", "32", "18", "24", "20", "Setiap angka dikali 2, jadi 16 × 2 = 32.", "Matematika"],
-      ["Saat komputer menyala, layar mengubah energi listrik terutama menjadi energi...", "Cahaya", "Kimia", "Pegas", "Angin", "Layar memancarkan cahaya sehingga gambar terlihat.", "IPA"],
-      ["Robot di game maju 3 langkah setiap perintah. Berapa langkah setelah 9 perintah?", "27 langkah", "12 langkah", "24 langkah", "39 langkah", "9 × 3 = 27 langkah.", "Matematika"],
-      ["Bahan kabel yang mudah menghantarkan listrik adalah...", "Tembaga", "Karet", "Kayu kering", "Plastik", "Tembaga adalah konduktor listrik.", "IPA"],
-      ["Jika x = 7, maka hasil x + x + 5 adalah...", "19", "12", "17", "26", "7 + 7 + 5 = 19.", "Matematika"]
-    ],
-    robotika: [
-      ["Sebuah robot memiliki 4 roda. Berapa roda untuk 8 robot?", "32 roda", "12 roda", "24 roda", "36 roda", "8 × 4 = 32 roda.", "Matematika"],
-      ["Motor pada robot mengubah energi listrik menjadi energi...", "Gerak", "Kimia", "Nuklir", "Pegas", "Motor berputar sehingga robot bergerak.", "IPA"],
-      ["Robot berjalan 20 cm setiap detik. Berapa jarak dalam 6 detik?", "120 cm", "26 cm", "100 cm", "140 cm", "20 × 6 = 120 cm.", "Matematika"],
-      ["Baterai menyimpan energi dalam bentuk energi...", "Kimia", "Cahaya", "Bunyi", "Angin", "Energi kimia baterai diubah menjadi listrik.", "IPA"],
-      ["Sudut belok robot siku-siku besarnya...", "90 derajat", "45 derajat", "180 derajat", "360 derajat", "Sudut siku-siku = 90 derajat.", "Matematika"]
-    ],
-    ai: [
-      ["Komputer belajar dari 150 foto kucing dan 250 foto ayam. Berapa jumlah fotonya?", "400 foto", "100 foto", "300 foto", "450 foto", "150 + 250 = 400 foto.", "Matematika"],
-      ["Kamera pada komputer bekerja mirip dengan indra...", "Penglihatan", "Penciuman", "Pengecap", "Peraba", "Kamera menangkap cahaya seperti mata.", "IPA"],
-      ["AI menebak 9 gambar benar dari 10. Berapa persen yang benar?", "90%", "9%", "19%", "99%", "9/10 = 90%.", "Matematika"],
-      ["Pada tubuh manusia, pusat untuk berpikir dan mengingat adalah...", "Otak", "Jantung", "Lambung", "Paru-paru", "Otak mengolah informasi dari seluruh indra.", "IPA"],
-      ["Pola: 5, 10, 15, 20, ... Angka berikutnya adalah...", "25", "21", "30", "40", "Setiap angka bertambah 5.", "Matematika"]
-    ],
-    teknisi: [
-      ["Ada 5 meja, tiap meja memerlukan 3 meter kabel. Berapa panjang kabel seluruhnya?", "15 meter", "8 meter", "12 meter", "18 meter", "5 × 3 = 15 meter.", "Matematika"],
-      ["Kabel listrik dibungkus karet atau plastik karena bahan itu...", "Tidak menghantarkan listrik", "Menambah arus listrik", "Mudah larut", "Mengeluarkan cahaya", "Karet dan plastik adalah isolator yang melindungi kita.", "IPA"],
-      ["Dari 30 komputer, 7 rusak. Berapa yang masih baik?", "23 komputer", "13 komputer", "27 komputer", "37 komputer", "30 - 7 = 23 komputer.", "Matematika"],
-      ["Kipas di dalam komputer berguna untuk...", "Mengurangi panas", "Menambah debu", "Membuat listrik padam", "Menyimpan data", "Aliran udara membawa panas keluar.", "IPA"],
-      ["1 GB = 1.024 MB. Berapa MB dalam 2 GB?", "2.048 MB", "1.026 MB", "2.000 MB", "4.096 MB", "2 × 1.024 = 2.048 MB.", "Matematika"]
-    ],
-    animator: [
-      ["Animasi memakai 12 gambar setiap detik. Berapa gambar untuk 5 detik?", "60 gambar", "17 gambar", "50 gambar", "72 gambar", "12 × 5 = 60 gambar.", "Matematika"],
-      ["Bayangan terbentuk karena cahaya...", "Terhalang oleh benda", "Berubah menjadi bunyi", "Larut di udara", "Berhenti selamanya", "Cahaya merambat lurus, jika terhalang muncul bayangan.", "IPA"],
-      ["Dari 48 gambar, sebanyak 29 sudah diwarnai. Berapa yang belum?", "19 gambar", "17 gambar", "21 gambar", "77 gambar", "48 - 29 = 19 gambar.", "Matematika"],
-      ["Tiga warna dasar cahaya pada layar adalah...", "Merah, hijau, biru", "Hitam, putih, abu-abu", "Cokelat, ungu, jingga", "Merah muda, emas, perak", "Layar mencampur cahaya merah, hijau, dan biru.", "IPA"],
-      ["Bangun datar yang memiliki 3 sisi disebut...", "Segitiga", "Persegi", "Lingkaran", "Segi lima", "Segitiga mempunyai 3 sisi.", "Matematika"]
-    ],
-    fotografer: [
-      ["Fotografer memotret 35 burung dan 18 kupu-kupu. Berapa selisih jumlah fotonya?", "17", "13", "23", "53", "35 - 18 = 17.", "Matematika"],
-      ["Bagian mata yang mengatur banyaknya cahaya masuk adalah...", "Pupil", "Alis", "Bulu mata", "Kelopak telinga", "Pupil mengecil saat terang dan melebar saat gelap.", "IPA"],
-      ["Satu album memuat 24 foto. Berapa foto dalam 4 album?", "96 foto", "28 foto", "86 foto", "104 foto", "4 × 24 = 96 foto.", "Matematika"],
-      ["Hewan yang aktif pada malam hari, seperti burung hantu, disebut...", "Nokturnal", "Diurnal", "Herbivora", "Ovovivipar", "Hewan nokturnal mencari makan saat malam.", "IPA"],
-      ["Memotret mulai pukul 06.15 selama 45 menit. Selesai pukul...", "07.00", "06.50", "07.15", "06.45", "06.15 + 45 menit = 07.00.", "Matematika"]
-    ],
-    musisi: [
-      ["Satu lagu berdurasi 4 menit. Berapa menit untuk menampilkan 7 lagu?", "28 menit", "11 menit", "24 menit", "32 menit", "7 × 4 = 28 menit.", "Matematika"],
-      ["Bunyi dihasilkan oleh benda yang...", "Bergetar", "Diam saja", "Membeku", "Berwarna terang", "Kulit gendang bergetar saat dipukul sehingga berbunyi.", "IPA"],
-      ["Ada 16 pemain dibagi menjadi 2 barisan sama banyak. Berapa pemain tiap barisan?", "8 pemain", "6 pemain", "14 pemain", "32 pemain", "16 : 2 = 8 pemain.", "Matematika"],
-      ["Bunyi tidak dapat merambat melalui...", "Ruang hampa", "Udara", "Air", "Besi", "Bunyi memerlukan zat perantara.", "IPA"],
-      ["Dalam satu birama ada 4 ketukan. Berapa ketukan dalam 12 birama?", "48 ketukan", "16 ketukan", "36 ketukan", "52 ketukan", "12 × 4 = 48 ketukan.", "Matematika"]
-    ]
+  /* Kuis tiap profesi berisi 5 soal:
+     2 soal dari misi (js/misi.js), 1 soal pelajaran lain (SOAL_CAMPUR), dan 2 soal profesi (SOAL_PROFESI).
+     Kelas IV mendapat soal Tugas dan Pendidikan, kelas V mendapat Keterampilan dan Pendidikan.
+     Format: [pertanyaan, jawaban benar, salah, salah, salah, penjelasan, jenis] */
+  window.SOAL_PROFESI = {
+    nelayan: {
+      Tugas: ["Sebelum berangkat melaut, apa yang perlu disiapkan nelayan?", "Perahu, jaring, dan bahan bakar", "Buku resep dan peralatan memasak", "Papan tulis dan spidol", "Kuas dan cat warna", "Perahu dan alat tangkap harus siap agar nelayan bekerja dengan aman.", "Tugas"],
+      Keterampilan: ["Tiba-tiba awan gelap dan ombak membesar. Sikap nelayan yang tepat adalah...", "Menunda melaut sampai aman", "Berlayar lebih cepat ke tengah laut", "Berlayar tanpa pelampung", "Mematikan radio perahu", "Nelayan yang terampil mengutamakan keselamatan dan pandai membaca cuaca.", "Keterampilan"],
+      Pendidikan: ["Mengapa nelayan modern perlu mengikuti pelatihan keselamatan berlayar?", "Agar tahu cara menolong diri di laut", "Agar ikan datang sendiri", "Agar perahu tidak perlu dirawat", "Agar hasil tangkapannya selalu banyak", "Pelatihan mengajarkan cara menghadapi keadaan darurat di laut.", "Pendidikan"]
+    },
+    penyuluh: {
+      Tugas: ["Air tambak Pak Hasan keruh dan ikannya lemas. Apa yang dilakukan penyuluh?", "Memeriksa air dan memberi saran", "Membeli semua ikannya", "Meminta Pak Hasan menunggu saja", "Menggambar kolam itu", "Penyuluh mencari penyebab masalah lalu mendampingi petambak memperbaikinya.", "Tugas"],
+      Keterampilan: ["Penyuluh sering berbicara di depan kelompok nelayan. Ia perlu pandai...", "Menjelaskan dengan sabar", "Menyelam sangat dalam", "Memperbaiki mesin perahu", "Memainkan alat musik", "Penjelasan yang sabar dan jelas membuat warga mudah memahami.", "Keterampilan"],
+      Pendidikan: ["Jurusan kuliah yang cocok untuk calon penyuluh perikanan adalah...", "Perikanan", "Keperawatan", "Seni Rupa", "Teknik Komputer", "Di jurusan Perikanan kita belajar cara membudidayakan dan merawat ikan.", "Pendidikan"]
+    },
+    kelautan: {
+      Tugas: ["Untuk mengetahui keadaan laut, seorang ahli kelautan biasanya...", "Mengambil sampel air laut", "Menghitung ikan yang dijual di pasar", "Mengecat perahu", "Mengatur parkir kapal", "Sampel air diperiksa untuk mengetahui keadaan laut.", "Tugas"],
+      Keterampilan: ["Hasil ukur arus laut hari ini berbeda dari kemarin. Sikap ahli kelautan adalah...", "Mengukur lagi dengan teliti", "Mengganti angkanya agar sama", "Membuang alat ukurnya", "Menebak hasilnya saja", "Ahli kelautan harus teliti dan jujur pada data.", "Keterampilan"],
+      Pendidikan: ["Pelajaran yang menjadi bekal penting bagi calon ahli kelautan adalah...", "IPA dan Matematika", "Tata Boga", "Seni Tari", "Tata Rias", "IPA membantu memahami laut, Matematika membantu mengolah hasil ukur.", "Pendidikan"]
+    },
+    konservasi: {
+      Tugas: ["Petugas menemukan sarang telur penyu di pantai. Apa yang ia lakukan?", "Menjaga sarang agar aman", "Memindahkan telur ke rumah warga", "Menimbun sarang dengan sampah", "Membiarkan orang menginjaknya", "Sarang dijaga sampai telur menetas dan anak penyu kembali ke laut.", "Tugas"],
+      Keterampilan: ["Warga masih membuang sampah ke pantai. Cara terbaik petugas adalah...", "Mengajak warga dengan sopan", "Membersihkan sendiri setiap hari", "Ikut membuang sampah", "Pura-pura tidak melihat", "Petugas perlu pandai mengajak orang lain peduli pada lingkungan.", "Keterampilan"],
+      Pendidikan: ["Bidang kuliah yang mempelajari makhluk hidup dan cocok bagi petugas konservasi adalah...", "Biologi", "Akuntansi", "Bahasa Asing", "Teknik Mesin", "Biologi mempelajari hewan, tumbuhan, dan tempat hidupnya.", "Pendidikan"]
+    },
+    dokter: {
+      Tugas: ["Rani datang ke puskesmas karena batuk. Apa yang pertama dilakukan dokter?", "Menanyakan keluhan dan memeriksa", "Langsung memberi obat tanpa memeriksa", "Memotong rambut Rani", "Memberi nilai rapor", "Dokter perlu tahu keluhan pasien sebelum menentukan pengobatan.", "Tugas"],
+      Keterampilan: ["Seorang anak takut diperiksa. Dokter yang baik akan...", "Menenangkan dengan ramah", "Memaksa anak itu supaya cepat selesai", "Meninggalkan anak itu", "Membentak orang tuanya", "Dokter perlu sabar dan peduli supaya pasien merasa tenang.", "Keterampilan"],
+      Pendidikan: ["Kebiasaan di SD yang paling membantu cita-cita menjadi dokter adalah...", "Tekun belajar IPA dan membaca", "Sering menunda tugas", "Menghindari pelajaran sulit", "Belajar hanya ketika akan ujian", "Kuliah kedokteran memerlukan dasar IPA dan kebiasaan membaca yang kuat.", "Pendidikan"]
+    },
+    perawat: {
+      Tugas: ["Tugas perawat ketika pasien dirawat di rumah sakit adalah...", "Memantau keadaan pasien", "Merancang bangunan rumah sakit", "Memperbaiki mobil ambulans", "Menulis berita di koran", "Perawat rutin mengecek suhu, tekanan darah, dan kebutuhan pasien.", "Tugas"],
+      Keterampilan: ["Banyak pasien memanggil bersamaan. Perawat yang terampil akan...", "Tenang dan mendahulukan yang darurat", "Bersembunyi di ruang lain", "Melayani pasien yang dikenalnya lebih dahulu", "Menunggu sampai semua diam", "Perawat harus cekatan dan tahu siapa yang perlu ditolong lebih dahulu.", "Keterampilan"],
+      Pendidikan: ["Untuk menjadi perawat, kita melanjutkan kuliah di bidang...", "Keperawatan", "Kehutanan", "Arsitektur", "Sastra", "Kuliah Keperawatan mengajarkan cara merawat pasien dengan benar.", "Pendidikan"]
+    },
+    dokterhewan: {
+      Tugas: ["Mengapa dokter hewan memberi vaksin kepada ternak warga?", "Agar ternak terlindung dari penyakit", "Agar ternak bisa berbicara", "Agar bulunya berganti warna", "Agar ternak tidak perlu diberi makan", "Vaksin membantu tubuh hewan melawan penyakit.", "Tugas"],
+      Keterampilan: ["Hewan tidak bisa menceritakan sakitnya. Karena itu dokter hewan perlu pandai...", "Mengamati dengan teliti", "Menebak dengan cepat", "Menghitung uang", "Menggambar peta", "Tanda sakit terlihat dari gerak, nafsu makan, dan keadaan tubuh hewan.", "Keterampilan"],
+      Pendidikan: ["Setelah lulus SMA, calon dokter hewan melanjutkan kuliah di fakultas...", "Kedokteran Hewan", "Hukum", "Ekonomi", "Seni Pertunjukan", "Fakultas Kedokteran Hewan mempelajari kesehatan berbagai jenis hewan.", "Pendidikan"]
+    },
+    apoteker: {
+      Tugas: ["Saat menyerahkan obat, apa yang dijelaskan apoteker kepada pasien?", "Cara dan waktu minum obat", "Cara membuat obat di rumah", "Harga ikan di pasar", "Jadwal pelajaran sekolah", "Obat hanya bermanfaat bila diminum sesuai aturan.", "Tugas"],
+      Keterampilan: ["Tulisan pada resep kurang jelas. Apoteker sebaiknya...", "Bertanya lagi kepada dokter", "Menebak obat yang paling mirip", "Memberi obat apa saja", "Membuang resep itu", "Apoteker tidak boleh menebak karena salah obat bisa berbahaya.", "Keterampilan"],
+      Pendidikan: ["Pelajaran Matematika berguna bagi calon apoteker untuk...", "Menghitung takaran obat", "Mewarnai kemasan", "Mengingat nama para pasien", "Merapikan meja", "Takaran obat harus dihitung dengan tepat.", "Pendidikan"]
+    },
+    guru: {
+      Tugas: ["Sebelum mengajar, apa yang disiapkan seorang guru?", "Bahan pelajaran untuk kelas", "Jaring dan umpan ikan", "Obat dan perban untuk pasien", "Suku cadang komputer", "Persiapan yang baik membuat pelajaran mudah dipahami.", "Tugas"],
+      Keterampilan: ["Doni belum paham pecahan. Guru yang kreatif akan...", "Menjelaskan memakai potongan kue", "Menyuruh Doni menyerah", "Memberi soal yang lebih sulit lagi", "Menertawakan Doni", "Benda nyata membantu siswa memahami pelajaran.", "Keterampilan"],
+      Pendidikan: ["Kebiasaan yang bisa dilatih sejak SD bila ingin menjadi guru adalah...", "Membantu teman belajar", "Menyimpan ilmu untuk diri sendiri", "Datang terlambat", "Mengganggu teman", "Membantu teman melatih kesabaran dan cara menjelaskan.", "Pendidikan"]
+    },
+    dosen: {
+      Tugas: ["Selain mengajar mahasiswa, seorang dosen juga bertugas...", "Melakukan penelitian", "Menangkap penjahat", "Menjahit seragam", "Mengemudikan pesawat", "Dosen mengajar, meneliti, dan mengabdi kepada masyarakat.", "Tugas"],
+      Keterampilan: ["Mahasiswa bertanya hal yang belum diketahui dosen. Sikap yang baik adalah...", "Mencari jawabannya bersama", "Menjawab asal supaya tampak pintar", "Melarang bertanya lagi", "Pergi dari kelas", "Dosen terus belajar dan jujur bila belum tahu.", "Keterampilan"],
+      Pendidikan: ["Mengapa seorang dosen perlu melanjutkan sekolah sampai S2?", "Agar ilmunya lebih mendalam", "Agar tidak perlu membaca buku lagi", "Agar bisa libur terus", "Agar tidak perlu mengajar", "Dosen mendalami satu bidang ilmu untuk diajarkan kepada mahasiswa.", "Pendidikan"]
+    },
+    peneliti: {
+      Tugas: ["Setelah mengamati percobaan, peneliti harus...", "Mencatat hasilnya", "Menghapus semua hasil", "Membereskan alat lalu pulang", "Mengulang dari ingatan saja", "Catatan membuat hasil percobaan dapat diperiksa kembali.", "Tugas"],
+      Keterampilan: ["Percobaan pertama gagal. Peneliti yang tekun akan...", "Mencari sebabnya lalu mencoba lagi", "Mengganti hasilnya agar terlihat berhasil", "Menyalahkan temannya", "Mengubah datanya", "Kegagalan memberi petunjuk untuk percobaan berikutnya.", "Keterampilan"],
+      Pendidikan: ["Kebiasaan di sekolah yang melatih kita menjadi peneliti adalah...", "Bertanya dan mencoba", "Menyalin jawaban teman", "Menghindari percobaan", "Menghafal tanpa mau memahami", "Rasa ingin tahu adalah awal dari penemuan.", "Pendidikan"]
+    },
+    kepsek: {
+      Tugas: ["Atap kelas bocor saat hujan. Apa yang dilakukan kepala sekolah?", "Mengatur rencana perbaikannya", "Menunggu sampai musim hujan selesai", "Menyuruh siswa memanjat", "Menutup sekolah selamanya", "Kepala sekolah memastikan lingkungan belajar aman dan nyaman.", "Tugas"],
+      Keterampilan: ["Ada dua pendapat berbeda dalam rapat. Kepala sekolah sebaiknya...", "Mendengarkan lalu memutuskan dengan adil", "Memilih pendapat dari teman dekatnya", "Membubarkan rapat", "Memarahi keduanya", "Pemimpin yang baik mendengarkan semua pihak.", "Keterampilan"],
+      Pendidikan: ["Sebelum menjadi kepala sekolah, seseorang biasanya berpengalaman sebagai...", "Guru", "Nelayan", "Musisi", "Teknisi", "Pengalaman mengajar membantu kepala sekolah memahami kebutuhan sekolah.", "Pendidikan"]
+    },
+    programmer: {
+      Tugas: ["Game buatanmu berhenti sendiri saat dimainkan. Tugas programmer adalah...", "Mencari dan memperbaiki kesalahan kode", "Mengganti warna meja", "Membuang komputernya", "Menunggu sampai gamenya normal sendiri", "Kesalahan pada kode disebut bug dan harus diperbaiki.", "Tugas"],
+      Keterampilan: ["Programmer menyusun perintah selangkah demi selangkah. Keterampilan itu disebut berpikir...", "Logis dan berurutan", "Terburu-buru", "Cepat walau tidak urut", "Tanpa rencana", "Komputer menjalankan perintah sesuai urutannya.", "Keterampilan"],
+      Pendidikan: ["Pelajaran di SD yang banyak membantu calon programmer adalah...", "Matematika", "Tata Boga", "Seni Tari", "Menjahit", "Matematika melatih logika dan pemecahan masalah.", "Pendidikan"]
+    },
+    robotika: {
+      Tugas: ["Apa yang dibuat ahli robotika sebelum merakit robot?", "Gambar rancangan robot", "Rekaman suara robot", "Resep obat", "Jadwal melaut", "Rancangan menunjukkan bagian yang diperlukan dan cara merakitnya.", "Tugas"],
+      Keterampilan: ["Robot berjalan miring ke kiri. Ahli robotika sebaiknya...", "Memeriksa roda dan motornya", "Mengganti semua bagian robotnya", "Mengecat robotnya", "Menyimpannya di gudang", "Memeriksa tiap bagian dengan teliti membantu menemukan penyebabnya.", "Keterampilan"],
+      Pendidikan: ["Bidang kuliah yang mempelajari mesin, listrik, dan komputer untuk robot adalah...", "Mekatronika", "Farmasi", "Sejarah", "Perhotelan", "Mekatronika menggabungkan ilmu mesin, listrik, dan komputer.", "Pendidikan"]
+    },
+    ai: {
+      Tugas: ["Agar komputer dapat mengenali gambar ikan, ahli AI perlu...", "Memberi banyak contoh gambar ikan", "Memberi satu gambar ikan yang bagus", "Mematikan komputernya", "Menggambar di layar", "Komputer belajar mengenali pola dari banyak contoh.", "Tugas"],
+      Keterampilan: ["Komputer salah menebak kucing sebagai anjing. Ahli AI yang bertanggung jawab akan...", "Memeriksa lalu memperbaikinya", "Mengatakan itu selalu benar", "Menghapus foto yang salah ditebak", "Menyalahkan kucingnya", "Hasil AI tetap harus diperiksa oleh manusia.", "Keterampilan"],
+      Pendidikan: ["Bidang kuliah yang cocok untuk calon ahli AI adalah...", "Sains Data", "Tata Busana", "Kehutanan", "Seni Tari", "Sains Data mempelajari cara mengolah data dan membuat komputer belajar.", "Pendidikan"]
+    },
+    teknisi: {
+      Tugas: ["Komputer di sekolah tidak menyala. Langkah pertama teknisi adalah...", "Memeriksa kabel listriknya", "Membeli komputer yang baru", "Menyiram komputer", "Memukul layarnya", "Teknisi memeriksa penyebab yang paling sederhana lebih dahulu.", "Tugas"],
+      Keterampilan: ["Sebelum membuka komputer, teknisi yang hati-hati akan...", "Mencabut aliran listriknya", "Membasahi tangannya", "Menyalakan komputernya dulu", "Menutup matanya", "Mencabut listrik menjaga teknisi dari sengatan.", "Keterampilan"],
+      Pendidikan: ["Sekolah kejuruan yang cocok untuk calon teknisi komputer adalah SMK jurusan...", "Teknik Komputer dan Jaringan", "Tata Boga", "Tata Rias", "Perikanan", "Di sana siswa belajar merakit komputer dan memasang jaringan.", "Pendidikan"]
+    },
+    animator: {
+      Tugas: ["Agar tokoh kartun tampak berjalan, pelukis animasi membuat...", "Banyak gambar yang berubah sedikit", "Satu gambar yang besar dan berwarna", "Tulisan tanpa gambar", "Suara tanpa gambar", "Gambar yang berganti cepat terlihat seperti bergerak.", "Tugas"],
+      Keterampilan: ["Membuat animasi memerlukan ratusan gambar. Sifat yang dibutuhkan adalah...", "Telaten dan sabar", "Mudah bosan", "Ceroboh", "Suka terburu-buru", "Ketelatenan membuat gerakan animasi terlihat halus.", "Keterampilan"],
+      Pendidikan: ["Cara berlatih sejak SD bila ingin menjadi pelukis animasi adalah...", "Rajin menggambar dan bercerita", "Menghindari buku gambar", "Merobek hasil karya", "Menonton kartun tanpa berlatih", "Animasi memadukan gambar yang baik dengan cerita yang menarik.", "Pendidikan"]
+    },
+    fotografer: {
+      Tugas: ["Untuk apa foto satwa liar biasanya digunakan?", "Mengenalkan dan melindungi satwa", "Menakuti hewan", "Menjual satwa kepada pembeli", "Mengganti kandang", "Foto membuat orang mengenal satwa dan ingin menjaganya.", "Tugas"],
+      Keterampilan: ["Burung yang akan difoto sedang mengerami telur. Fotografer yang baik akan...", "Memotret dari jauh dengan tenang", "Mengambil telurnya", "Menggoyang pohonnya", "Mendekat supaya fotonya lebih jelas", "Fotografer satwa harus sabar dan tidak mengganggu hewan.", "Keterampilan"],
+      Pendidikan: ["Selain fotografi, fotografer satwa perlu mempelajari...", "Kebiasaan hidup hewan", "Cara meracik obat", "Cara menjahit jala", "Aturan lalu lintas udara", "Dengan mengenal kebiasaan hewan, fotografer tahu waktu yang tepat memotret.", "Pendidikan"]
+    },
+    musisi: {
+      Tugas: ["Apa yang dilakukan musisi sebelum tampil di acara desa?", "Berlatih bersama kelompoknya", "Memilih baju yang paling mahal", "Memvaksin ternak", "Mengukur arus laut", "Latihan membuat permainan musik kompak.", "Tugas"],
+      Keterampilan: ["Dalam kelompok Gendang Beleq, para pemain harus...", "Mendengarkan dan menjaga irama bersama", "Bermain sesuka hati", "Berlomba memukul gendang paling keras", "Berhenti kapan saja", "Musik kelompok memerlukan kerja sama dan kepekaan pada irama.", "Keterampilan"],
+      Pendidikan: ["Tempat belajar musik yang bisa diikuti sejak SD adalah...", "Sanggar seni", "Bengkel motor", "Apotek", "Pelabuhan", "Di sanggar kita dapat berlatih musik bersama pelatih.", "Pendidikan"]
+    }
   };
+
+  window.SOAL_CAMPUR = {
+    nelayan: {
+      IV: ["Pak Amir menangkap 24 ekor ikan pada pagi hari dan 18 ekor pada sore hari. Berapa jumlah ikannya?", "42 ekor", "32 ekor", "44 ekor", "52 ekor", "24 + 18 = 42 ekor.", "Matematika"],
+      V: ["Harga 1 kg ikan Rp25.000. Berapa uang yang diterima jika terjual 6 kg?", "Rp150.000", "Rp125.000", "Rp175.000", "Rp31.000", "6 × Rp25.000 = Rp150.000.", "Matematika"]
+    },
+    penyuluh: {
+      IV: ["Sebuah kolam diisi 500 benih ikan. Sebanyak 45 benih mati. Berapa benih yang masih hidup?", "455 ekor", "445 ekor", "465 ekor", "545 ekor", "500 - 45 = 455 ekor.", "Matematika"],
+      V: ["Satu kolam diberi 3 kg pakan setiap hari. Berapa pakan untuk 2 minggu?", "42 kg", "6 kg", "21 kg", "36 kg", "2 minggu = 14 hari, 14 × 3 = 42 kg.", "Matematika"]
+    },
+    kelautan: {
+      IV: ["Dari 80 sampel air laut, setengahnya sudah diperiksa. Berapa yang sudah diperiksa?", "40 sampel", "20 sampel", "60 sampel", "78 sampel", "1/2 × 80 = 40 sampel.", "Matematika"],
+      V: ["Kapal riset berlayar 15 km setiap jam. Berapa jarak yang ditempuh dalam 4 jam?", "60 km", "19 km", "45 km", "64 km", "15 × 4 = 60 km.", "Matematika"]
+    },
+    konservasi: {
+      IV: ["Dari 200 bibit bakau, sebanyak 135 sudah ditanam. Berapa sisanya?", "65 bibit", "55 bibit", "75 bibit", "335 bibit", "200 - 135 = 65 bibit.", "Matematika"],
+      V: ["Ada 3 sarang penyu, masing-masing berisi 90 telur. Berapa jumlah seluruh telur?", "270 butir", "93 butir", "180 butir", "370 butir", "3 × 90 = 270 butir.", "Matematika"]
+    },
+    dokter: {
+      IV: ["Organ yang berfungsi memompa darah ke seluruh tubuh adalah...", "Jantung", "Lambung", "Paru-paru", "Ginjal", "Jantung berdetak untuk mengalirkan darah.", "IPA"],
+      V: ["Jantung Rani berdetak 20 kali dalam 15 detik. Berapa kali dalam 1 menit?", "80 kali", "35 kali", "60 kali", "300 kali", "1 menit = 4 × 15 detik, jadi 4 × 20 = 80 kali.", "Matematika"]
+    },
+    perawat: {
+      IV: ["Alat untuk mengukur suhu tubuh adalah...", "Termometer", "Barometer", "Penggaris", "Kompas", "Termometer menunjukkan suhu badan.", "IPA"],
+      V: ["Mencuci tangan dengan sabun berguna untuk...", "Menghilangkan kuman penyakit", "Menambah tinggi badan", "Membuat tangan kebal panas", "Menghilangkan rasa lapar", "Sabun membantu melepas kuman dari kulit.", "IPA"]
+    },
+    dokterhewan: {
+      IV: ["Hewan yang hanya memakan tumbuhan disebut...", "Herbivora", "Karnivora", "Omnivora", "Insektivora", "Sapi dan kambing termasuk herbivora.", "IPA"],
+      V: ["Seekor sapi makan 30 kg rumput sehari. Berapa kg rumput dalam seminggu?", "210 kg", "37 kg", "180 kg", "300 kg", "30 × 7 = 210 kg.", "Matematika"]
+    },
+    apoteker: {
+      IV: ["Gula yang diaduk dalam air akan...", "Larut", "Membeku", "Menyala", "Mengembun", "Gula larut dan tercampur merata dalam air.", "IPA"],
+      V: ["Tanaman berikut yang sering dipakai sebagai obat keluarga adalah...", "Jahe", "Rumput plastik", "Eceng gondok", "Ilalang", "Jahe dapat membantu menghangatkan badan.", "IPA"]
+    },
+    guru: {
+      IV: ["Ada 28 siswa dibagi menjadi 4 kelompok. Berapa siswa tiap kelompok?", "7 siswa", "6 siswa", "8 siswa", "24 siswa", "28 : 4 = 7 siswa.", "Matematika"],
+      V: ["Kita dapat melihat benda karena benda tersebut...", "Memantulkan cahaya ke mata", "Mengeluarkan bunyi", "Menyerap semua cahaya", "Berukuran berat", "Cahaya yang dipantulkan benda masuk ke mata.", "IPA"]
+    },
+    dosen: {
+      IV: ["Sumber energi panas dan cahaya terbesar bagi Bumi adalah...", "Matahari", "Bulan", "Lampu", "Api unggun", "Matahari menghangatkan dan menerangi Bumi.", "IPA"],
+      V: ["Satu kelas kuliah berlangsung 50 menit. Berapa menit untuk 3 kelas?", "150 menit", "53 menit", "100 menit", "180 menit", "3 × 50 = 150 menit.", "Matematika"]
+    },
+    peneliti: {
+      IV: ["Tinggi kecambah 3 cm pada hari Senin dan 11 cm pada hari Jumat. Berapa pertambahannya?", "8 cm", "7 cm", "9 cm", "14 cm", "11 - 3 = 8 cm.", "Matematika"],
+      V: ["Alat untuk melihat benda yang sangat kecil, seperti sel, adalah...", "Mikroskop", "Teleskop", "Periskop", "Stetoskop", "Mikroskop memperbesar bayangan benda kecil.", "IPA"]
+    },
+    kepsek: {
+      IV: ["Menanam pohon di halaman sekolah membuat udara segar karena pohon menghasilkan...", "Oksigen", "Asap", "Debu", "Karbon dioksida saja", "Saat fotosintesis, tumbuhan melepaskan oksigen.", "IPA"],
+      V: ["Dana buku Rp500.000 sudah dipakai Rp325.000. Berapa sisanya?", "Rp175.000", "Rp125.000", "Rp275.000", "Rp825.000", "Rp500.000 - Rp325.000 = Rp175.000.", "Matematika"]
+    },
+    programmer: {
+      IV: ["Bahan kabel yang mudah menghantarkan listrik adalah...", "Tembaga", "Karet", "Kayu kering", "Plastik", "Tembaga adalah konduktor listrik.", "IPA"],
+      V: ["Saat komputer menyala, layar mengubah energi listrik terutama menjadi energi...", "Cahaya", "Kimia", "Pegas", "Angin", "Layar memancarkan cahaya sehingga gambar terlihat.", "IPA"]
+    },
+    robotika: {
+      IV: ["Sebuah robot memiliki 4 roda. Berapa roda untuk 8 robot?", "32 roda", "12 roda", "24 roda", "36 roda", "8 × 4 = 32 roda.", "Matematika"],
+      V: ["Motor pada robot mengubah energi listrik menjadi energi...", "Gerak", "Kimia", "Nuklir", "Pegas", "Motor berputar sehingga robot bergerak.", "IPA"]
+    },
+    ai: {
+      IV: ["Kamera pada komputer bekerja mirip dengan indra...", "Penglihatan", "Penciuman", "Pengecap", "Peraba", "Kamera menangkap cahaya seperti mata.", "IPA"],
+      V: ["Pada tubuh manusia, pusat untuk berpikir dan mengingat adalah...", "Otak", "Jantung", "Lambung", "Paru-paru", "Otak mengolah informasi dari seluruh indra.", "IPA"]
+    },
+    teknisi: {
+      IV: ["Ada 5 meja, tiap meja memerlukan 3 meter kabel. Berapa panjang kabel seluruhnya?", "15 meter", "8 meter", "12 meter", "18 meter", "5 × 3 = 15 meter.", "Matematika"],
+      V: ["Kabel listrik dibungkus karet atau plastik karena bahan itu...", "Tidak menghantarkan listrik", "Menambah arus listrik", "Mudah larut", "Mengeluarkan cahaya", "Karet dan plastik adalah isolator yang melindungi kita.", "IPA"]
+    },
+    animator: {
+      IV: ["Animasi memakai 12 gambar setiap detik. Berapa gambar untuk 5 detik?", "60 gambar", "17 gambar", "50 gambar", "72 gambar", "12 × 5 = 60 gambar.", "Matematika"],
+      V: ["Dari 48 gambar, sebanyak 29 sudah diwarnai. Berapa yang belum?", "19 gambar", "17 gambar", "21 gambar", "77 gambar", "48 - 29 = 19 gambar.", "Matematika"]
+    },
+    fotografer: {
+      IV: ["Hewan yang aktif pada malam hari, seperti burung hantu, disebut...", "Nokturnal", "Diurnal", "Herbivora", "Ovovivipar", "Hewan nokturnal mencari makan saat malam.", "IPA"],
+      V: ["Memotret mulai pukul 06.15 selama 45 menit. Selesai pukul...", "07.00", "06.50", "07.15", "06.45", "06.15 + 45 menit = 07.00.", "Matematika"]
+    },
+    musisi: {
+      IV: ["Dalam satu birama ada 4 ketukan. Berapa ketukan dalam 12 birama?", "48 ketukan", "16 ketukan", "36 ketukan", "52 ketukan", "12 × 4 = 48 ketukan.", "Matematika"],
+      V: ["Satu lagu berdurasi 4 menit. Berapa menit untuk menampilkan 7 lagu?", "28 menit", "11 menit", "24 menit", "32 menit", "7 × 4 = 28 menit.", "Matematika"]
+    }
+  };
+
+  /* Menyusun 5 soal kuis sesuai kelas siswa ('IV' atau 'V') */
+  window.soalKuis = (id, kelas) => {
+    const misi = MISI[id][kelas], profesi = SOAL_PROFESI[id];
+    const [satu, dua] = misi.kuis.map(s => [...s, misi.mapel]);
+    return [satu, kelas === 'IV' ? profesi.Tugas : profesi.Keterampilan, dua, SOAL_CAMPUR[id][kelas], profesi.Pendidikan];
+  };
+
+  /* Alat kerja untuk permainan Cocokkan Alat: [nama alat, ikon] */
+  window.ALAT = {
+    nelayan: ['Jaring ikan', 'phishing'], penyuluh: ['Alat cek air tambak', 'water_ph'], kelautan: ['Botol sampel air laut', 'science'], konservasi: ['Bibit bakau', 'psychiatry'],
+    dokter: ['Stetoskop', 'stethoscope'], perawat: ['Perban luka', 'healing'], dokterhewan: ['Vaksin ternak', 'vaccines'], apoteker: ['Botol obat dan resep', 'medication'],
+    guru: ['Papan tulis kelas', 'co_present'], dosen: ['Bahan kuliah', 'auto_stories'], peneliti: ['Mikroskop', 'biotech'], kepsek: ['Rencana program sekolah', 'event_note'],
+    programmer: ['Kode program', 'code_blocks'], robotika: ['Motor dan roda robot', 'precision_manufacturing'], ai: ['Kumpulan data latihan', 'database'], teknisi: ['Obeng dan kabel jaringan', 'build'],
+    animator: ['Buku sketsa tokoh', 'draw'], fotografer: ['Kamera lensa panjang', 'photo_camera'], musisi: ['Gendang Beleq', 'music_note']
+  };
+
+  /* Narasumber Temu Profesi. Boleh diisi di sini atau lewat Halaman Guru.
+     "bidang" mengikuti rancangan kegiatan pada proposal. */
+  window.NARASUMBER = [
+    { tahap: 'Temu Profesi Tahap I', bidang: 'Perikanan atau kelautan', nama: '', profesi: '', asal: '', waktu: '' },
+    { tahap: 'Temu Profesi Tahap II', bidang: 'Bidang pekerjaan lain', nama: '', profesi: '', asal: '', waktu: '' }
+  ];
 })();

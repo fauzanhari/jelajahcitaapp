@@ -6,10 +6,15 @@
   const $$ = (s, r = app) => [...r.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'jelajahCita.v1';
-  const awal = () => ({ nama: 'Budi', suara: true, poin: 0, bintang: 0, selesai: {}, dibaca: {}, semuaTerbuka: false, cita: null, langkah: null });
+  // misi: { idProfesi: true }, rasa: { idProfesi: 1-3 }, mapel: { nama: [tepat, jumlah soal] }
+  // selesai: { idProfesi: jumlah bintang terbaik (1-3) }, nilai: { idProfesi: nilai terbaik }
+  const awal = () => ({ nama: 'Petualang', suara: true, selesai: {}, nilai: {}, dibaca: {}, cocok: 0, misi: {}, rasa: {}, mapel: {}, kelas: 'IV', semuaTerbuka: false, cita: null, langkah: null, langkahUntuk: null, refleksi: {}, tanya: {} });
   let S = awal();
   try { S = Object.assign(awal(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* abaikan */ }
-  const simpan = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* abaikan */ } };
+  const simpan = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* abaikan */ }
+    if (window.EVAL_SINKRON) window.EVAL_SINKRON(S); // progres ikut tersimpan di data siswa
+  };
 
   /* ---------- utilitas ---------- */
   const go = p => { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; };
@@ -19,6 +24,12 @@
   function ganti(root, lama, baru) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let n; while ((n = w.nextNode())) if (n.nodeValue.includes(lama)) n.nodeValue = n.nodeValue.split(lama).join(baru);
+  }
+  // Mengisi batang progres yang berada satu kotak dengan teks tertentu
+  function batang(teks, persen) {
+    let e = $$('span,p').find(x => !x.children.length && x.textContent.includes(teks));
+    while (e && e !== app && !e.querySelector('div.h-full')) e = e.parentElement;
+    if (e && e !== app) e.querySelector('div.h-full').style.width = persen + '%';
   }
   const daun = (teks, root = app) => $$('*', root).find(e => !e.children.length && e.textContent.trim() === teks);
 
@@ -57,7 +68,7 @@
   const BIRU = BTN + 'bg-primary text-on-primary shadow-[0_4px_0_0_#0D56AD]';
   const MUDA = BTN + 'bg-surface-highlight text-primary shadow-[0_4px_0_0_#58B5E8]';
   function tutupModal() { const m = document.getElementById('jc-modal'); if (m) m.remove(); }
-  function modal(judul, isi, aksi = [{ teks: 'Tutup' }]) {
+  function modal(judul, isi, aksi = [{ teks: 'Tutup' }], wajib = false) { // wajib: harus memilih tombol
     tutupModal();
     const m = document.createElement('div');
     m.id = 'jc-modal';
@@ -70,7 +81,7 @@
       b.onclick = () => { tutupModal(); a.fn && a.fn(); };
       m.firstChild.appendChild(b);
     });
-    m.addEventListener('click', e => { if (e.target === m) tutupModal(); });
+    m.addEventListener('click', e => { if (e.target === m && !wajib) tutupModal(); });
     document.body.appendChild(m);
     return m;
   }
@@ -78,28 +89,58 @@
 
   /* ---------- progres ---------- */
   const URUT = ['pesisir', 'kesehatan', 'pendidikan', 'teknologi', 'kreatif'];
-  const tuntas = a => !!S.selesai[a] || AREA[a].list.some(k => S.selesai[k]);
-  const terbuka = a => a === 'pesisir' || S.semuaTerbuka || tuntas(URUT[URUT.indexOf(a) - 1]);
-  const jumlahKartu = () => 5 + [S.selesai.konservasi, S.selesai.kelautan, tuntas('kreatif')].filter(Boolean).length;
+  const MIN_KUIS = 2; // jumlah kuis di satu dunia untuk membuka dunia berikutnya
+  const SEMUA = Object.keys(PROFESI);
+  const bintangDari = id => Number(S.selesai[id] || 0);
+  const jumlahDi = a => AREA[a].list.filter(bintangDari).length;
+  const persenDi = a => Math.round(jumlahDi(a) / AREA[a].list.length * 100);
+  const tuntas = a => jumlahDi(a) === AREA[a].list.length;
+  const terbuka = a => a === URUT[0] || S.semuaTerbuka || jumlahDi(a) > 0 || (jumlahDi(URUT[URUT.indexOf(a) - 1]) >= MIN_KUIS && terbuka(URUT[URUT.indexOf(a) - 1]));
+  const jumlahKartu = () => SEMUA.filter(bintangDari).length;
+  const totalBintang = () => SEMUA.reduce((n, id) => n + bintangDari(id), 0);
+  const totalPoin = () => jumlahKartu() * 50 + SEMUA.filter(id => S.misi[id]).length * 20 + Math.min(10, S.cocok) * 10;
+  const GELAR = ['Penjelajah Pemula', 'Penjelajah Rajin', 'Penjelajah Tangguh', 'Penjelajah Hebat', 'Penjelajah Cita'];
+  const level = () => Math.min(5, 1 + Math.floor(jumlahKartu() / 4));
+  const kuisBerikut = () => URUT.filter(terbuka).flatMap(a => AREA[a].list).find(id => !bintangDari(id));
+  const kelas = () => (window.EVAL_KELAS && window.EVAL_KELAS()) || S.kelas; // kelas siswa yang sedang aktif
+  const misiDari = id => MISI[id][kelas()];
+  const soalDari = id => soalKuis(id, kelas());
+  const alamatKuis = id => (S.misi[id] ? 'kuis/' : 'misi/') + id; // misi dulu, baru kuis
 
   function profil() {
-    modal('Profil Petualang', baris('person', S.nama, 'Siswa SDN 5 Wakan') + baris('monetization_on', (180 + S.poin) + ' Poin', 'Poin petualangan') + baris('star', (12 + S.bintang) + ' Bintang', 'Bintang terkumpul') + baris('style', jumlahKartu() + ' dari 20 Kartu', 'Koleksi profesi'),
+    modal('Profil Petualang', baris('person', S.nama, 'Siswa SDN 5 Wakan') + baris('monetization_on', totalPoin() + ' Poin', 'Poin petualangan') + baris('star', totalBintang() + ' Bintang', 'Bintang terkumpul') + baris('style', jumlahKartu() + ` dari ${SEMUA.length} Kartu`, 'Koleksi profesi'),
       [{ teks: 'Tutup' }, { teks: 'Ubah di Pengaturan', fn: () => go('pengaturan') }]);
   }
   function lencana() {
     const L = [['sailing', 'Sahabat Bahari', 'pesisir'], ['health_and_safety', 'Pahlawan Sehat', 'kesehatan'], ['school', 'Bintang Kelas', 'pendidikan'], ['smart_toy', 'Jagoan Teknologi', 'teknologi'], ['palette', 'Seniman Cilik', 'kreatif']];
-    modal('Piala Juara', L.map(([i, n, a]) => baris(tuntas(a) ? i : 'lock', n, tuntas(a) ? 'Sudah kamu raih!' : 'Tuntaskan kuis ' + AREA[a].judul)).join(''));
+    modal('Piala Juara', L.map(([i, n, a]) => baris(tuntas(a) ? i : 'lock', n, tuntas(a) ? 'Sudah kamu raih!' : `${jumlahDi(a)} dari ${AREA[a].list.length} kuis ${AREA[a].judul}`)).join(''));
   }
   function misiHarian() {
-    const m = modal('Misi Harian', baris('sports_esports', 'Kuis Nelayan', S.selesai.nelayan ? 'Selesai ✓' : 'Ketuk untuk mulai (+50 poin)', 'data-m="kuis/nelayan"') + baris('menu_book', 'Baca profil Penyuluh', S.dibaca.penyuluh ? 'Selesai ✓' : 'Ketuk untuk membaca', 'data-m="profesi/penyuluh"') + baris('explore', 'Isi Peta Cita-Cita', 'Rancang langkahmu', 'data-m="cita"'));
-    $$('[data-m]', m).forEach(e => klik(e, () => { tutupModal(); go(e.dataset.m); }));
+    const kuis = kuisBerikut(), baca = URUT.filter(terbuka).flatMap(a => AREA[a].list).find(id => !S.dibaca[id]);
+    const m = modal('Misi Harian',
+      (kuis ? baris('sports_esports', `${misiDari(kuis).mapel}: ${misiDari(kuis).topik}`, 'Belajar bersama ' + PROFESI[kuis].nama, `data-m="${alamatKuis(kuis)}"`) : baris('sports_esports', 'Misi Belajar', 'Semua kuis yang terbuka sudah selesai ✓')) +
+      (baca ? baris('menu_book', 'Baca profil ' + PROFESI[baca].nama, 'Ketuk untuk membaca', `data-m="profesi/${baca}"`) : baris('menu_book', 'Baca Profil', 'Semua profil yang terbuka sudah dibaca ✓')) +
+      baris('explore', 'Isi Peta Cita-Cita', S.cita ? 'Lanjutkan langkahmu' : 'Pilih cita-citamu', 'data-m="cita"'));
+    $$('[data-m]', m).forEach(e => klik(e, () => { tutupModal(); K = null; go(e.dataset.m); }));
   }
 
   /* ---------- bagian yang dipakai banyak layar ---------- */
+  // Urutan gambar: berkas lokal (assets/img), server Google, lalu ikon bila keduanya gagal
+  function pasangGambar(img, ikon) {
+    const berkas = (img.getAttribute('src') || '').split('/').pop().replace('.png', '');
+    ikon = ikon || { 'pesisir-1': 'sailing', 'pesisir-2': 'set_meal', 'pesisir-3': 'water', 'pesisir-4': 'eco', 'profesi-1': 'sailing', 'kuis-1': 'sailing', 'hasil-1': 'sailing', 'kesehatan-1': 'health_and_safety', 'pendidikan-1': 'school', 'teknologi-1': 'smart_toy', 'beranda-1': 'person', 'benar-1': 'thumb_up', 'benar-2': 'sailing', 'peta-1': 'waves', 'peta-2': ' ' }[berkas] || 'travel_explore';
+    img.onerror = () => {
+      const url = img.dataset.url;
+      if (url) { delete img.dataset.url; img.src = url; return; }
+      const d = document.createElement('div');
+      d.className = img.className;
+      d.style.cssText = 'display:flex;align-items:center;justify-content:center;color:#005ab6;background:linear-gradient(160deg,#EAF6FF 0%,#C2E8FF 60%,#8BD5FD 100%)';
+      d.innerHTML = `<span class="material-symbols-outlined" style="font-size:${Math.max(28, Math.min(88, img.clientHeight * 0.45 || 48))}px;font-variation-settings:'FILL' 1">${img.dataset.ikon || ikon}</span>`;
+      img.replaceWith(d);
+    };
+  }
   function umum(nama) {
-    $$('img[data-local]').forEach(img => img.addEventListener('error', () => {
-      if (!img.dataset.coba) { img.dataset.coba = 1; img.src = img.dataset.local; } else { img.style.background = 'linear-gradient(135deg,#8bd5fd,#EAF6FF)'; img.removeAttribute('src'); }
-    }));
+    $$('img[data-url]').forEach(img => pasangGambar(img));
     $$('nav a[data-path]').forEach(a => {
       const p = a.dataset.path === 'peta-cita' ? 'cita' : a.dataset.path;
       const aktif = p === nama || (nama === 'koleksi' && p === 'beranda');
@@ -112,11 +153,11 @@
       const t = s.textContent.trim();
       if (t === 'arrow_back') klik(s.closest('button') || s.parentElement, back);
       if (t === 'person' || t === 'account_circle') klik(s.closest('button') || s.parentElement, profil);
-      if (t === '120') s.textContent = 120 + S.poin;
-      if (t === '120 Poin') s.textContent = (120 + S.poin) + ' Poin';
-      if (t === '12 Bintang') s.textContent = (12 + S.bintang) + ' Bintang';
-      if (t === '12 ⭐') s.textContent = (12 + S.bintang) + ' ⭐';
-      if (t === '1.250') s.textContent = (1250 + S.poin).toLocaleString('id-ID');
+      if (t === '120' || t === '1.250') s.textContent = totalPoin();
+      if (t === '120 Poin') s.textContent = totalPoin() + ' Poin';
+      if (t === '12 Bintang') s.textContent = totalBintang() + ' Bintang';
+      if (t === '12 ⭐') s.textContent = totalBintang() + ' ⭐';
+      if (t === 'Lv. 4') s.textContent = 'Lv. ' + level();
     });
   }
 
@@ -124,7 +165,6 @@
   const L = {};
 
   L.splash = () => {
-    ganti(app, 'Desan Wakan', 'Desa Wakan');
     const buka = id => { const m = $(id); m.classList.remove('hidden', 'opacity-0'); m.firstElementChild.classList.remove('scale-95'); };
     const tutup = id => $(id).classList.add('hidden', 'opacity-0');
     klik($('#btnGuide'), () => buka('#modalGuide'));
@@ -135,73 +175,119 @@
     ikon();
     klik($('#soundToggleBtn'), () => { S.suara = !S.suara; simpan(); ikon(); if (!S.suara && window.speechSynthesis) speechSynthesis.cancel(); });
     klik($('#btnPlayGame'), () => { nada(true); go('beranda'); });
+    // Kata "Hari ini aku jadi ..." berganti sendiri, atau saat ikon profesi diketuk
+    const kata = $('#sp-kata'), ikon8 = $$('.sp-ikon');
+    let ke = 0, jeda = 0;
+    const jadi = i => { ke = i; kata.textContent = PROFESI[ikon8[i].dataset.prof].nama; [kata, ikon8[i]].forEach((e, j) => { const c = j ? 'kena' : 'ganti'; e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }); };
+    ikon8.forEach((b, i) => { const n = PROFESI[b.dataset.prof].nama; b.setAttribute('aria-label', n); klik(b, () => { jeda = 2; jadi(i); nada(true); if (S.suara && 'speechSynthesis' in window) bicara(n); }); });
+    const putar = setInterval(() => { if (!kata.isConnected) return clearInterval(putar); if (jeda) { jeda--; return; } jadi((ke + 1) % ikon8.length); }, 2200);
+    if (L.splash.sudah) $('.sp').classList.add('cepat'); // pembukaan penuh hanya sekali setiap aplikasi dibuka
+    L.splash.sudah = true;
     klik($('#btnExit'), () => modal('Istirahat dulu?', '<p class="text-center">Progres petualanganmu sudah tersimpan.</p>', [{ teks: 'Lanjut Bermain' }, { teks: 'Ya, Keluar', fn: () => { window.close(); modal('Sampai jumpa! 👋', '<p class="text-center">Kamu boleh menutup halaman ini.</p>', [{ teks: 'Main Lagi' }]); } }]));
   };
 
   L.beranda = () => {
     ganti(app, 'Halo, Budi!', `Halo, ${S.nama}!`);
     const angka = (t, v) => { const e = daun(t); if (e) e.textContent = v; };
-    angka('180', 180 + S.poin); angka('12', 12 + S.bintang);
-    ganti(app, '4/20 Kartu', (jumlahKartu() - 1) + '/20 Kartu');
+    const buka = URUT.filter(terbuka), dunia = buka.find(a => !tuntas(a)) || buka[buka.length - 1], target = kuisBerikut();
+    angka('180', totalPoin()); angka('12', totalBintang()); angka('3', buka.length); angka('Kunci', 'Dunia');
+    ganti(app, 'Lv. 2', 'Lv. ' + level()); ganti(app, 'Penjelajah Pemula', GELAR[level() - 1]);
+    ganti(app, '4/20 Kartu', `${jumlahKartu()}/${SEMUA.length} Kartu`);
+    ganti(app, '2 Baru', target ? 'Ada misi' : 'Selesai ✓');
+    batang('65%', persenDi(dunia)); ganti(app, '65%', persenDi(dunia) + '%'); ganti(app, 'Dunia Pesisir & Kelautan', AREA[dunia].judul);
+    ganti(app, 'Selesaikan 1 kuis di Desa Nelayan', target ? 'Misi ' + PROFESI[target].nama + ': ' + misiDari(target).topik : 'Semua kuis yang terbuka selesai!');
     const kartu = j => $$('h4').find(h => h.textContent.trim() === j).closest('.group');
     klik(kartu('Misi Harian'), misiHarian);
     klik(kartu('Koleksi Kartu'), () => go('koleksi'));
     klik(kartu('Piala Juara'), lencana);
     klik(kartu('Peta Cita-Cita'), () => go('cita'));
+    // Dua menu tambahan memakai bentuk kartu yang sama
+    const menu = (ikon, judul, ket, label, tuju) => {
+      const k = kartu('Koleksi Kartu').cloneNode(true);
+      $('.material-symbols-outlined', k).textContent = ikon; $('h4', k).textContent = judul; $('p', k).textContent = ket;
+      $$('span', k).find(e => e.textContent.includes('Kartu')).textContent = label;
+      kartu('Peta Cita-Cita').parentElement.appendChild(k); klik(k, () => go(tuju));
+    };
+    menu('extension', 'Cocokkan Alat', 'Pasangkan profesi dan alatnya', 'Permainan', 'cocok');
+    menu('groups', 'Temu Profesi', 'Tulis pertanyaanmu', 'Praktisi', 'temu');
     const hero = $$('h2').find(h => h.textContent.includes('JELAJAH PROFESI')).closest('.rounded-3xl');
     klik(hero, () => go('peta'));
-    klik(tombol('Mulai')[0], () => go('kuis/nelayan'));
+    klik(tombol('Mulai')[0], () => { K = null; go(target ? alamatKuis(target) : 'peta'); });
     const fakta = ['Nelayan modern menggunakan radar dan GPS untuk melacak rute ikan ramah lingkungan! 🌊🐠', 'Penyu bisa kembali ke pantai tempat ia menetas untuk bertelur. 🐢', 'Akar hutan bakau menahan ombak dan menjadi rumah anak ikan. 🌱', 'Gendang Beleq adalah musik tradisional khas Lombok. 🥁'];
-    const teks = $$('p').find(p => p.textContent.includes('radar dan GPS'));
+    const teks = $$('p').find(p => p.textContent.includes('radar dan GPS')); teks.textContent = fakta[0];
     let i = 0;
     klik(teks.closest('.rounded-3xl'), () => { i = (i + 1) % fakta.length; teks.textContent = fakta[i]; });
     klik(daun('Halo, ' + S.nama + '!').closest('.rounded-3xl'), profil);
   };
 
   L.peta = () => {
-    ganti(app, '12 / 30 Bintang', Math.min(30, 12 + S.bintang) + ' / 30 Bintang');
+    const n = jumlahDi('pesisir'), p = persenDi('pesisir'), persen = Math.round(jumlahKartu() / SEMUA.length * 100);
+    batang('Progres Petualangan Dunia', persen); batang('Misi Selesai di Dunia Ini', p);
+    ganti(app, '★ Level 3', '★ Level ' + level()); ganti(app, 'Petualang Cilik Cerdas', GELAR[level() - 1]); ganti(app, '40%', persen + '%');
+    ganti(app, '12 / 30 Bintang Terkumpul', `${totalBintang()} / ${SEMUA.length * 3} Bintang`);
+    ganti(app, '3 dari 4 Misi Selesai (75%)', `${n} dari 4 Kuis (${p}%)`); ganti(app, '3 dari 4 Misi Selesai', `${n} dari 4 Kuis Selesai`);
+    ganti(app, '75% Misi', p + '% Misi'); ganti(app, '75% Tuntas', p + '% Tuntas');
+    ganti(app, '3/4 Bintang ⭐', `${n}/4 Kuis ⭐`); ganti(app, '3/4 ⭐', n + '/4 ⭐'); ganti(app, '0/4', jumlahDi('kesehatan') + '/4');
+    ganti(app, 'Profesi Dibuka', 'Kuis Selesai'); ganti(app, '3 / 4', n + ' / 4');
+    ganti(app, 'Lencana Khusus', 'Lencana'); ganti(app, '2 Didapat', URUT.filter(tuntas).length + ' / 5');
+    ganti(app, 'Temukan 4 Profesi Bahari & Buka Pintu Area 2!', `Selesaikan ${MIN_KUIS} kuis untuk membuka Area 2!`);
+    if (tuntas('pesisir')) ganti(app, 'Sedang Dijelajahi 🧭', 'Tuntas ✓');
     $$('span.material-symbols-outlined').filter(e => e.textContent.trim() === 'sparkles').forEach(e => { e.textContent = 'auto_awesome'; });
-    const node = nama => $$('h2,h3,h4,span,p').find(e => e.textContent.trim() === nama);
-    const kotak = nama => { let e = node(nama); while (e && e.parentElement && !(e.className && String(e.className).includes('z-10'))) e = e.parentElement; return e; };
+    if (!terbuka('kesehatan')) $$('span.material-symbols-outlined').filter(e => e.textContent.trim() === 'check').forEach(e => { e.parentElement.style.opacity = 0.35; });
+    // Setiap dunia adalah anak langsung dari wadah peta, jadi area kliknya terpisah
+    const wadah = $('#preview-sheet').parentElement.querySelector('.gap-10');
+    const kotak = nama => { let e = $$('h2,h3', wadah).find(x => x.textContent.trim() === nama); while (e && e.parentElement !== wadah) e = e.parentElement; return e; };
     URUT.forEach((a, i) => {
       const k = kotak(AREA[a].judul);
       if (!k) return;
-      if (terbuka(a) && i >= 2) {
-        ganti(k, `Area ${i + 1} • Terkunci`, `Area ${i + 1} • Terbuka`);
-        ganti(k, 'Puncak Petualangan 🔒', 'Puncak Petualangan 🔓');
-        $$('span.material-symbols-outlined', k).filter(s => s.textContent.trim() === 'lock').forEach(s => { s.textContent = 'lock_open'; });
-        $$('span,p,div', k).filter(e => !e.children.length && /^(Syarat:|🔒 Buka:)/.test(e.textContent.trim())).forEach(e => { e.textContent = '✨ Ketuk untuk menjelajah'; });
+      const buka = terbuka(a), sebelum = URUT[i - 1];
+      $$('p', k).filter(e => e.textContent.includes('•')).forEach(e => { e.textContent = AREA[a].list.map(id => PROFESI[id].nama).join(' • '); });
+      const syarat = i ? `Syarat: ${MIN_KUIS} kuis di ${AREA[sebelum].judul} (${Math.min(MIN_KUIS, jumlahDi(sebelum))}/${MIN_KUIS})` : '';
+      const ket = buka ? `✨ ${jumlahDi(a)} dari ${AREA[a].list.length} kuis selesai` : syarat;
+      if (i) $$('span', k).filter(e => !e.children.length && /^(Syarat:|🔒 Buka:)/.test(e.textContent.trim())).forEach(e => { e.textContent = ket; });
+      if (a === 'kesehatan') {
+        ganti(k, 'Siap Dibuka! 🔓', buka ? 'Terbuka ✨' : 'Terkunci'); ganti(k, 'Buka Area Baru', buka ? 'Masuk Area' : 'Lihat Syarat');
+        if (!buka) $$('span.material-symbols-outlined', k).filter(e => e.textContent.trim() === 'lock_open').forEach(e => { e.textContent = 'lock'; });
+      } else if (buka && i) {
+        ganti(k, 'Terkunci', 'Terbuka'); ganti(k, 'Puncak Petualangan 🔒', 'Puncak Petualangan 🔓');
+        $$('span.material-symbols-outlined', k).filter(e => e.textContent.trim() === 'lock').forEach(e => { e.textContent = 'lock_open'; });
       }
       klik(k, () => {
-        if (a === 'pesisir') return go('pesisir');
-        if (terbuka(a)) return go(a);
-        modal('Masih Terkunci 🔒', `<p class="text-center">Selesaikan kuis di <b>${esc(AREA[URUT[i - 1]].judul)}</b> untuk membuka ${esc(AREA[a].judul)}.</p>`,
-          [{ teks: 'Ke ' + AREA[URUT[i - 1]].judul, fn: () => (terbuka(URUT[i - 1]) ? go(URUT[i - 1] === 'pesisir' ? 'pesisir' : URUT[i - 1]) : null) }, { teks: 'Nanti Saja' }]);
+        if (buka) return go(a);
+        modal('Masih Terkunci 🔒', `<p class="text-center">Selesaikan ${MIN_KUIS} kuis di <b>${esc(AREA[sebelum].judul)}</b> untuk membuka ${esc(AREA[a].judul)}.</p>`,
+          terbuka(sebelum) ? [{ teks: 'Ke ' + AREA[sebelum].judul, fn: () => go(sebelum) }, { teks: 'Nanti Saja' }] : [{ teks: 'Mengerti' }]);
       });
     });
-    if (terbuka('kesehatan')) {
-      ganti(app, 'Siap Dibuka! 🔓', 'Terbuka ✨');
-      ganti(app, 'Syarat: Tersisa 1 Bintang Pesisir lagi! (4/5)', 'Area sudah terbuka!');
-      ganti(app, 'Buka Area Baru', 'Masuk Area');
-    }
     const tb = tombol('Lanjut Petualangan');
     klik(tb[0], () => $('#preview-sheet').scrollIntoView({ behavior: 'smooth' }));
     klik(tb[tb.length - 1], () => go('pesisir'));
-    klik($('#locked-toast button'), () => $('#locked-toast').classList.add('hidden'));
   };
 
   L.pesisir = () => {
-    const ids = AREA.pesisir.list;
+    const ids = AREA.pesisir.list, n = jumlahDi('pesisir');
+    batang('Progres Petualangan', persenDi('pesisir')); ganti(app, '3 dari 4 Profesi (75%)', `${n} dari 4 Profesi (${persenDi('pesisir')}%)`);
     const awalTombol = [tombol('Baca Ulang Rangkuman')[0], ...tombol('Mulai Belajar'), tombol('Mulai Petualangan')[0]];
     awalTombol.forEach((b, i) => {
       klik(b, () => go('profesi/' + ids[i]));
-      if (i && S.selesai[ids[i]]) { ganti(b.closest('.rounded-3xl') || b.parentElement, 'Tersedia', 'Selesai ✓'); ganti(b, 'Mulai Belajar', 'Belajar Lagi'); ganti(b, 'Mulai Petualangan', 'Jelajahi Lagi'); }
+      const k = b.closest('.rounded-2xl'), bintang = bintangDari(ids[i]);
+      ['Selesai Dipelajari', 'Tersedia', 'Misi Baru ✨'].forEach(t => ganti(k, t, bintang ? 'Selesai ✓' : 'Belum dimainkan'));
+      if (!i) {
+        if (!bintang) ganti(b, 'Baca Ulang Rangkuman', 'Mulai Belajar');
+        $$('span.material-symbols-outlined', k).filter(e => e.textContent.trim() === 'star').forEach((e, j) => { e.style.opacity = j < bintang ? 1 : 0.25; });
+        $$('span.material-symbols-outlined', k).filter(e => ['check_circle', 'verified'].includes(e.textContent.trim())).forEach(e => { if (!bintang) e.textContent = 'sailing'; });
+      }
+      if (bintang) {
+        ganti(b, 'Mulai Belajar', 'Belajar Lagi'); ganti(b, 'Mulai Petualangan', 'Jelajahi Lagi');
+        const baru = daun('BARU', k); if (baru) baru.remove();
+      }
     });
+    if (!bintangDari('nelayan')) { ganti(app, 'Ingin Mengulang Nelayan?', 'Mulai dari Nelayan, yuk!'); ganti(app, 'Ulangi kuisnya untuk meraih 3 bintang!', 'Kenali pekerjaan yang dekat dengan kita.'); }
     klik(tombol('Lanjut Belajar Nelayan')[0], () => go('profesi/nelayan'));
   };
 
   L.profesi = id => {
-    const p = PROFESI[id] || PROFESI.nelayan;
+    const p = PROFESI[id];
+    if (!p) return go('peta');
     S.dibaca[id] = true; simpan();
     const tab = ['profil', 'tugas', 'pendidikan', 'keterampilan'];
     tab.forEach(t => klik($('#tab-btn-' + t), () => tab.forEach(x => {
@@ -217,10 +303,11 @@
       $('#content-pendidikan').innerHTML = isi('Jalur Sekolah', 'school', p.sekolah);
       $('#content-keterampilan').innerHTML = isi('Keahlian Hebat', 'auto_awesome', p.ahli);
       ganti(app, 'Uji pengetahuan Nelayanmu', 'Uji pengetahuanmu');
+      ganti(app, 'Mengenal Tokoh Laut', 'Mengenal Profesi'); ganti(app, 'Bidang Maritim', AREA[p.area].judul);
+      $$('main span.material-symbols-outlined').filter(e => ['waves', 'sailing'].includes(e.textContent.trim())).forEach(e => { e.textContent = p.ikon; });
       const kartu = { penyuluh: 1, kelautan: 2, konservasi: 3 }[id];
       const hero = $('main img');
-      const urlLain = gambarDari('pesisir', kartu);
-      if (urlLain && hero) { hero.dataset.local = urlLain.local; delete hero.dataset.coba; hero.src = urlLain.src; }
+      pakaiGambar(hero, kartu, p.ikon);
     }
     let main_ = false;
     const set = v => { main_ = v; $('#audio-icon').textContent = v ? 'pause_circle' : 'play_circle'; $('#audio-status').textContent = v ? 'Bercerita...' : 'Putar Suara'; };
@@ -232,33 +319,39 @@
       const teks = `JELAJAH CITA - ${p.nama}: ${p.profil}`;
       try { if (navigator.share) await navigator.share({ title: 'Jelajah Cita', text: teks }); else { await navigator.clipboard.writeText(teks); toast('Disalin!', 'Cerita profesi siap ditempel.'); } } catch (e) { toast('Belum bisa dibagikan', 'Coba lagi nanti.'); }
     });
-    klik(tombol('Tantangan Kuis')[0], () => { K = null; go('kuis/' + id); });
+    const mb = tombol('Tantangan Kuis')[0]; // teksnya diganti menjadi misi belajar
+    ganti(mb, 'Tantangan Kuis!', 'Misi Belajar!'); ganti(mb, id === 'nelayan' ? 'Uji pengetahuan Nelayanmu' : 'Uji pengetahuanmu', `${misiDari(id).mapel}: ${misiDari(id).topik}`); ganti(mb, '+50 Poin', '+70 Poin');
+    klik(mb, () => { K = null; go('misi/' + id); });
   };
 
-  function gambarDari(layar, n) {
+  // Memakai gambar profesi pesisir ke-n, atau ikon profesi bila tidak ada gambarnya
+  function pakaiGambar(img, n, ikon) {
+    if (!img) return;
+    img.dataset.ikon = ikon;
     const d = document.createElement('template');
-    d.innerHTML = SCREENS[layar].html;
-    const img = d.content.querySelectorAll('img')[n];
-    return img ? { src: img.getAttribute('src'), local: img.dataset.local } : null;
+    d.innerHTML = SCREENS.pesisir.html;
+    const g = n === undefined ? null : d.content.querySelectorAll('img')[n];
+    if (g) { img.dataset.url = g.dataset.url; img.src = g.getAttribute('src'); }
+    else { delete img.dataset.url; img.src = 'data:,'; }
   }
 
   /* ---------- kuis pesisir (layar 6, 7, 8) ---------- */
   let K = null;
   const acak = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-  const kuisBaru = id => ({ id, no: 0, nyawa: 3, tepat: 0, salah: false, opsi: null });
+  const kuisBaru = id => ({ id, no: 0, nyawa: 3, tepat: 0, salah: false, opsi: null, terjawab: false, catatan: [] });
 
   L.kuis = id => {
-    if (!KUIS[id] || !PROFESI[id]) return go('kuis/nelayan');
-    if (!K || K.id !== id || K.no >= KUIS[id].length) K = kuisBaru(id);
-    const soal = KUIS[id][K.no], total = KUIS[id].length;
+    if (!PROFESI[id]) return go('peta');
+    if (!S.misi[id]) return location.replace('#/misi/' + id);
+    if (!K || K.id !== id || K.no >= soalDari(id).length) K = kuisBaru(id);
+    if (K.terjawab) return location.replace('#/benar/' + id); // soal yang sudah benar tidak bisa dijawab dua kali
+    const soal = soalDari(id)[K.no], total = soalDari(id).length;
     ganti(app, 'Soal 3 dari 5', `Soal ${K.no + 1} dari ${total}`);
     const q = $$('h1,h2,h3,p').find(e => e.textContent.includes('Alat apakah'));
     q.textContent = soal[0];
-    const tag = daun('Tantangan Bahari'); if (tag) tag.textContent = `${PROFESI[id].nama} • ${soal[6]}`;
-    const foto = gambarDari('pesisir', { penyuluh: 1, kelautan: 2, konservasi: 3 }[id]), img = $('main img');
-    if (id !== 'nelayan' && foto && img) { img.dataset.local = foto.local; img.src = foto.src; }
-    const jalur = $$('div').find(d => d.style.width === '60%');
-    if (jalur) jalur.style.width = ((K.no + 1) / total * 100) + '%';
+    ganti($('main'), 'Tantangan Bahari', `${PROFESI[id].nama} • ${soal[6]}`);
+    if (id !== 'nelayan') pakaiGambar($('main img'), { penyuluh: 1, kelautan: 2, konservasi: 3 }[id], PROFESI[id].ikon);
+    batang(`Soal ${K.no + 1} dari ${total}`, (K.no + 1) / total * 100);
     const nyawa = () => {
       $$('span.material-symbols-outlined').filter(s => s.textContent.trim() === 'favorite').forEach((h, i) => { h.style.opacity = i < K.nyawa ? 1 : 0.25; });
       const t = $$('span').find(s => /^\d Nyawa$/.test(s.textContent.trim())); if (t) t.textContent = K.nyawa + ' Nyawa';
@@ -274,7 +367,7 @@
       opsi.forEach((teks, i) => {
         const b = (i === pilih ? tplPilih : tpl).cloneNode(true);
         const badge = b.querySelector('div:first-child > div'); badge.textContent = 'ABCD'[i];
-        b.querySelector('div:first-child > span').textContent = teks;
+        const s = b.querySelector('div:first-child > span'); s.textContent = teks; s.classList.remove('truncate');
         klik(b, () => { pilih = i; gambar(); });
         c.appendChild(b); els.push(b);
       });
@@ -282,21 +375,24 @@
     gambar();
     klik($('#btn-submit'), () => {
       if (pilih < 0) return toast('Pilih jawaban dulu ya!', 'Ketuk salah satu pilihan.');
-      if (opsi[pilih] === soal[1]) { nada(true); if (!K.salah) K.tepat++; return go('benar/' + id); }
+      if (opsi[pilih] === soal[1]) { nada(true); if (!K.salah) K.tepat++; K.terjawab = true; K.catatan.push([soal[6], !K.salah]); return location.replace('#/benar/' + id); }
       nada(false); K.salah = true; K.nyawa--; nyawa();
       const b = els[pilih]; b.classList.add('goyang'); b.style.background = '#FEF2F2'; b.style.boxShadow = '0 4px 0 0 #DC2626';
-      if (K.nyawa <= 0) { modal('Yuk coba lagi! 💪', '<p class="text-center">Nyawamu habis. Baca lagi profilnya, lalu ulangi kuis.</p>', [{ teks: 'Ulangi Kuis', fn: () => { K = null; render(); } }, { teks: 'Baca Profil', fn: () => { K = null; go('profesi/' + id); } }]); }
+      if (K.nyawa <= 0) { modal('Yuk coba lagi! 💪', '<p class="text-center">Nyawamu habis. Baca lagi profilnya, lalu ulangi kuis.</p>', [{ teks: 'Ulangi Kuis', fn: () => { K = null; render(); } }, { teks: 'Baca Profil', fn: () => { K = null; go('profesi/' + id); } }], true); }
       else toast('Belum tepat', 'Coba pilihan lain, kamu pasti bisa!');
     });
   };
 
+  const judulSoal = (soal, id) => (['Tugas', 'Keterampilan', 'Pendidikan'].includes(soal[6]) ? `${soal[6]} ${PROFESI[id].nama}` : `${soal[6]} untuk ${PROFESI[id].nama}`);
   L.benar = id => {
-    if (!K || K.id !== id) return go('kuis/' + id);
-    const soal = KUIS[id][K.no], terakhir = K.no === KUIS[id].length - 1;
+    if (!K || K.id !== id || !K.terjawab) return location.replace('#/kuis/' + id);
+    const soal = soalDari(id)[K.no], terakhir = K.no === soalDari(id).length - 1;
     const p = $$('p').find(e => e.textContent.includes('Tepat sekali! Jaring'));
     if (p) p.textContent = soal[5];
-    ganti(app, 'Alat Nelayan Ramah Laut', `${soal[6]} untuk ${PROFESI[id].nama}`);
-    ganti(app, 'Jaring tradisional menjaga terumbu karang tetap lestari untuk masa depan!', PROFESI[id].aktivitas);
+    ganti(app, 'Alat Nelayan Ramah Laut', judulSoal(soal, id));
+    ganti(app, 'Jaring tradisional menjaga terumbu karang tetap lestari untuk masa depan!', misiDari(id).guna);
+    ganti(app, '+10 Poin', `${K.tepat} soal`); ganti(app, '+1 Bintang ⭐', `${K.no + 1} dari ${soalDari(id).length}`);
+    if (id !== 'nelayan') $$('main img').slice(1).forEach(img => pakaiGambar(img, undefined, PROFESI[id].ikon));
     const c = $('#confetti-field');
     const warna = ['#005ab6', '#FFD447', '#22C55E', '#FB923C', '#A78BFA'];
     for (let i = 0; c && i < 30; i++) {
@@ -306,45 +402,51 @@
     }
     if (terakhir) ganti($('#btn-next-question'), 'Lanjut ke Soal Berikutnya', 'Lihat Hasil Misi');
     klik($('#btn-next-question'), () => {
-      K.no++; K.salah = false; K.opsi = null;
-      if (K.no >= KUIS[id].length) return selesaiKuis(id);
+      K.no++; K.salah = false; K.opsi = null; K.terjawab = false;
+      if (K.no >= soalDari(id).length) return selesaiKuis(id);
       location.replace('#/kuis/' + id);
     });
   };
 
   let HASIL = null;
-  function beriHadiah(id, poin, bintang) {
-    const baru = !S.selesai[id];
-    if (baru) { S.poin += poin; S.bintang += bintang; S.selesai[id] = true; simpan(); }
-    return baru;
+  function catatHasil(id, tepat, total, catatan) {
+    const nilai = Math.round(tepat / total * 100), bintang = nilai === 100 ? 3 : nilai >= 80 ? 2 : 1; // 3 nyawa, jadi nilai terendah yang lolos adalah 60
+    const lama = bintangDari(id);
+    HASIL = { id, nilai, bintang, total, tepat, poin: lama ? 0 : 50, tambah: Math.max(0, bintang - lama), baru: !lama };
+    if (!lama) catatan.forEach(([m, benar]) => { const x = S.mapel[m] || [0, 0]; S.mapel[m] = [x[0] + (benar ? 1 : 0), x[1] + 1]; }); // hanya percobaan pertama
+    S.selesai[id] = Math.max(lama, bintang); // mengulang kuis hanya bisa menaikkan bintang
+    S.nilai[id] = Math.max(S.nilai[id] || 0, nilai);
+    simpan();
   }
   function selesaiKuis(id) {
-    const total = KUIS[id].length, nilai = Math.round(K.tepat / total * 100);
-    const bintang = nilai === 100 ? 3 : nilai >= 60 ? 2 : 1;
-    HASIL = { id, nilai, bintang, total, tepat: K.tepat, poin: 50, baru: beriHadiah(id, 50, bintang) };
+    catatHasil(id, K.tepat, soalDari(id).length, K.catatan);
     K = null;
     location.replace('#/hasil/' + id);
   }
 
   L.hasil = id => {
-    const h = HASIL && HASIL.id === id ? HASIL : { id, nilai: 100, bintang: 3, total: (KUIS[id] || []).length, tepat: (KUIS[id] || []).length, baru: false };
-    const area = PROFESI[id] ? PROFESI[id].area : id;
+    if (!PROFESI[id] || !bintangDari(id)) return go('peta');
+    const total = soalDari(id).length, terbaik = S.nilai[id] || 0;
+    // Setelah halaman dimuat ulang, yang ditampilkan adalah nilai terbaik yang tersimpan
+    const h = HASIL && HASIL.id === id ? HASIL : { id, nilai: terbaik, bintang: bintangDari(id), total, tepat: Math.round(terbaik / 100 * total), poin: 0, tambah: 0, baru: false };
+    const area = PROFESI[id].area;
     ganti(app, 'Nilai Sempurna: 100!', h.nilai === 100 ? 'Nilai Sempurna: 100!' : `Nilai Kamu: ${h.nilai}`);
-    ganti(app, 'Menjawab 5 Soal dengan Benar', `Menyelesaikan ${h.total} Soal (${h.tepat} sekali coba)`);
+    ganti(app, 'Menjawab 5 Soal dengan Benar', `Menyelesaikan ${h.total} Soal (${h.tepat} tepat sekali coba)`);
+    ganti(app, 'Mengenal Profil & Alat Nelayan', `Mengenal pekerjaan ${PROFESI[id].nama}`); ganti(app, 'Membuka Fakta Konservasi Laut', `Belajar ${misiDari(id).mapel}: ${misiDari(id).topik}`);
     if (id !== 'nelayan') {
-      const nama = PROFESI[id] ? PROFESI[id].nama : AREA[area].judul;
+      const nama = PROFESI[id].nama;
       ganti(app, 'Nelayan Tangguh', nama);
-      ganti(app, 'Misi Bahari Selesai!', `Misi ${PROFESI[id] ? nama : area[0].toUpperCase() + area.slice(1)} Selesai!`);
-      ganti(app, 'Penjaga kelestarian laut Nusantara yang handal mengarungi ombak samudera.', PROFESI[id] ? PROFESI[id].profil : 'Kamu sudah menjelajahi ' + AREA[area].judul + '!');
-      ganti(app, 'Mengenal Profil & Alat Nelayan', 'Mengenal ' + nama);
-      ganti(app, 'Membuka Fakta Konservasi Laut', 'Membuka Fakta Baru');
-      ganti(app, 'Bintang Bahari', 'Bintang Misi');
+      ganti(app, 'Misi Bahari Selesai!', `Misi ${nama} Selesai!`);
+      ganti(app, 'Penjaga kelestarian laut Nusantara yang andal mengarungi ombak samudera.', PROFESI[id].profil);
+      pakaiGambar($('main img'), { penyuluh: 1, kelautan: 2, konservasi: 3 }[id], PROFESI[id].ikon);
+            ganti(app, 'Bintang Bahari', 'Bintang Misi');
     }
-    const plus3 = daun('+3'); if (plus3) plus3.textContent = h.baru ? '+' + h.bintang : '+0';
-    const plus50 = daun('+50'); if (plus50) plus50.textContent = h.baru ? '+' + h.poin : '+0';
-    $$('span.material-symbols-outlined').filter(s => s.textContent.trim() === 'star').slice(-3).forEach((s, i) => { if (i >= h.bintang) s.style.opacity = 0.25; });
+    const plus3 = daun('+3'); if (plus3) plus3.textContent = '+' + h.tambah;
+    const plus50 = daun('+50'); if (plus50) plus50.textContent = '+' + h.poin;
+    if (!h.baru) { const b = daun('Baru!'); if (b) b.textContent = 'Dimiliki'; }
+    $$('main span.material-symbols-outlined').filter(s => s.textContent.trim() === 'star').slice(-3).forEach((s, i) => { if (i >= h.bintang) s.style.opacity = 0.25; });
     klik(tombol('Simpan ke Koleksi')[0], () => { go('koleksi'); toast('Tersimpan!', 'Progres misi masuk ke koleksimu.'); });
-    klik(tombol('Ulangi Misi')[0], () => { K = null; go(area === 'pesisir' ? 'kuis/' + id : area + '/' + id); });
+    klik(tombol('Ulangi Misi')[0], () => { K = null; go(alamatKuis(id)); });
     klik(tombol('Pilih Misi Lain')[0], () => go('peta'));
     konfeti($('#confetti-canvas'));
   };
@@ -364,56 +466,58 @@
 
   /* ---------- koleksi ---------- */
   L.koleksi = () => {
-    const filter = $$('.filter-btn'), kartu = $$('.card-item');
-    const kategori = ['semua', 'pesisir', 'kesehatan', 'pendidikan', 'teknologi', 'kreatif'];
+    const filter = $$('.filter-btn'), contoh = $$('.card-item'), grid = $('#cardsGrid');
+    const kategori = ['semua', ...URUT], label = { pesisir: 'Pesisir', kesehatan: 'Kesehatan', pendidikan: 'Pendidikan', teknologi: 'Teknologi', kreatif: 'Kreatif' };
+    const foto = { nelayan: 0, dokter: 1, guru: 2, robotika: 4 }; // profesi yang punya ilustrasi kartu
+    const polosBuka = contoh[1].cloneNode(true), polosKunci = contoh[5].cloneNode(true);
+    // Satu kartu untuk setiap profesi; terbuka setelah kuisnya selesai
+    const kartu = SEMUA.map(id => {
+      const p = PROFESI[id], b = bintangDari(id), c = (b && foto[id] !== undefined ? contoh[foto[id]] : b ? polosBuka : polosKunci).cloneNode(true);
+      const teks = (lama, baru) => { const e = $$('span,div', c).find(x => !x.children.length && x.textContent.trim() === lama); if (e) e.textContent = baru; };
+      c.dataset.category = p.area; c.dataset.id = id;
+      if (b) {
+        ['Ahli Bahari', 'Kesehatan', 'Pendidikan', 'Teknologi'].forEach(t => teks(t, label[p.area]));
+        ['Nelayan Tangguh', 'Dokter Cilik', 'Guru Inspiratif', 'Ahli IT & Robotik'].forEach(t => teks(t, p.nama));
+        $$('span.material-symbols-outlined', c).filter(e => e.textContent.trim() === 'star').forEach((e, i) => { e.style.cssText = `font-variation-settings:'FILL' 1;color:#DDA210;opacity:${i < b ? 1 : 0.25}`; });
+        const img = $('img', c); img.dataset.ikon = p.ikon;
+        if (foto[id] === undefined) { delete img.dataset.url; img.src = 'data:,'; }
+        pasangGambar(img, p.ikon);
+      } else { teks('Rahasia', label[p.area]); teks('Petani Modern', p.nama); teks('agriculture', p.ikon); teks('Selesaikan Dunia Pangan', 'Selesaikan kuisnya'); }
+      return c;
+    });
+    grid.replaceChildren(...kartu);
     filter.forEach((b, i) => klik(b, () => {
       filter.forEach(o => {
         const on = o === b;
         ['bg-primary', 'text-on-primary', 'shadow-[0_3px_0_0_#0D56AD]'].forEach(c => o.classList.toggle(c, on));
         ['bg-surface-container-lowest', 'text-navy-depth', 'shadow-[0_3px_0_0_#D8E9F8]'].forEach(c => o.classList.toggle(c, !on));
       });
-      let n = 0;
-      kartu.forEach(c => { const ok = i === 0 || c.dataset.category === kategori[i]; c.style.display = ok ? '' : 'none'; n += ok ? 1 : 0; });
-      if (!n) toast('Belum ada kartu', 'Selesaikan misi di area ini dulu ya.');
+      kartu.forEach(c => { c.style.display = i === 0 || c.dataset.category === kategori[i] ? '' : 'none'; });
     }));
-    const buka = (judul, kat, fakta) => {
+    const buka = (judul, kat, fakta, b) => {
+      $('#modalStarsText').textContent = b + ' Bintang';
       $('#modalCardTitle').textContent = judul; $('#modalCategoryBadge').textContent = kat; $('#modalFactText').textContent = fakta;
       $('#cardDetailModal').classList.remove('hidden');
       klik0 = () => bicara(judul + '. ' + fakta);
     };
     let klik0 = () => {};
     klik($('#audioButton'), () => klik0());
-    const sudah = k => (AREA[k] ? tuntas(k) : !!S.selesai[k]);
-    const data = [
-      ['Nelayan Tangguh', 'Ahli Bahari', PROFESI.nelayan.profil], ['Dokter Cilik', 'Kesehatan', PROFESI.dokter.profil], ['Guru Inspiratif', 'Pendidikan', PROFESI.guru.profil],
-      ['Polisi Sahabat', 'Pelindung', 'Polisi menjaga keamanan dan membantu kita menyeberang jalan dengan selamat.'], ['Ahli IT & Robotik', 'Teknologi', PROFESI.robotika.profil],
-      ['Petani Modern', 'Pangan', 'Petani menanam padi, jagung, dan sayur memakai cara serta alat yang makin canggih.', 'kreatif', 'Selesaikan kuis Dunia Kreatif & Seni untuk membuka kartu ini.'],
-      ['Petugas Konservasi', 'Pesisir', PROFESI.konservasi.profil, 'konservasi', 'Selesaikan kuis Petugas Konservasi Laut untuk membuka kartu ini.'],
-      ['Ahli Kelautan', 'Pesisir', PROFESI.kelautan.profil, 'kelautan', 'Selesaikan kuis Ahli Kelautan untuk membuka kartu ini.']
-    ];
-    kartu.forEach((c, i) => {
-      const [judul, kat, fakta, syarat, petunjuk] = data[i];
-      if (syarat && sudah(syarat)) {
-        c.classList.remove('opacity-80', 'opacity-75', 'grayscale');
-        ganti(c, 'Terkunci', 'Terbuka ✓');
-        $$('span.material-symbols-outlined', c).filter(s => s.textContent.trim() === 'lock').forEach(s => { s.textContent = 'lock_open'; });
-      }
+    kartu.forEach(c => {
+      const id = c.dataset.id, p = PROFESI[id], b = bintangDari(id);
       klik(c, () => {
-        if (!syarat || sudah(syarat)) return buka(judul, kat, fakta);
-        $('#lockedCardName').textContent = judul; $('#lockedHintMsg').textContent = petunjuk;
+        if (b) return buka(p.nama, label[p.area], p.profil, b);
+        $('#lockedCardName').textContent = p.nama; $('#lockedHintMsg').textContent = `Selesaikan kuis ${p.nama} di ${AREA[p.area].judul} untuk membuka kartu ini.`;
         $('#lockedHintModal').classList.remove('hidden');
       });
-      $$('span.material-symbols-outlined', c).filter(s => s.textContent.trim() === 'volume_up').forEach(s => klik(s.closest('button') || s.parentElement, () => bicara(judul + '. ' + fakta)));
+      $$('span.material-symbols-outlined', c).filter(s => s.textContent.trim() === 'volume_up').forEach(s => klik(s.parentElement, () => bicara(p.nama + '. ' + p.profil)));
     });
     $$('#cardDetailModal button').filter(b => b.id !== 'audioButton').forEach(b => klik(b, () => { $('#cardDetailModal').classList.add('hidden'); if (window.speechSynthesis) speechSynthesis.cancel(); }));
     $$('#lockedHintModal button').forEach(b => klik(b, () => $('#lockedHintModal').classList.add('hidden')));
-    ganti(app, 'Selesaikan Dunia Pangan', 'Selesaikan Dunia Kreatif');
-    ganti(app, 'Kumpulkan 8 Bintang Laut', 'Kuis Konservasi Laut');
-    ganti(app, 'Misi Level 6', 'Kuis Ahli Kelautan');
-    const n = jumlahKartu();
-    ganti(app, '5 dari 20 Kartu', n + ' dari 20 Kartu');
-    ganti(app, '25%', (n * 5) + '%');
-    ganti(app, 'Dapatkan 3 kartu lagi', n >= 8 ? 'Selamat, kamu meraih' : `Dapatkan ${8 - n} kartu lagi`);
+    const n = jumlahKartu(), persen = Math.round(n / SEMUA.length * 100);
+    batang('5 dari 20 Kartu', persen);
+    ganti(app, '5 dari 20 Kartu', `${n} dari ${SEMUA.length} Kartu`); ganti(app, '25%', persen + '%');
+    if (n >= 8) ganti(app, 'Dapatkan 3 kartu lagi untuk membuka lencana', 'Selamat, kamu meraih lencana');
+    else ganti(app, 'Dapatkan 3 kartu lagi', `Dapatkan ${8 - n} kartu lagi`);
   };
 
   /* ---------- peta cita-cita ---------- */
@@ -423,18 +527,21 @@
     return `<div class="${KARTU_LANGKAH}">
       <button type="button" class="check-toggle shrink-0 w-8 h-8 rounded-lg flex items-center justify-center mt-0.5 ${selesai ? 'bg-success-green text-on-primary shadow-[0_2px_0_0_#15803D]' : 'bg-surface-container-lowest text-outline-variant shadow-[0_2px_0_0_#D8E9F8]'}"><span class="material-symbols-outlined text-[20px]">${selesai ? 'check' : 'radio_button_unchecked'}</span></button>
       <div class="flex flex-col flex-1 min-w-0"><p class="step-text font-body-md text-body-md text-on-surface ${selesai ? 'line-through opacity-70' : ''}">${esc(l.t)}</p>
-      <div class="flex items-center gap-2 mt-1"><span class="step-tag font-label-sm text-label-sm px-2 py-0.5 rounded-md ${selesai ? 'text-success-green bg-surface-container-high' : jalan ? 'text-primary bg-surface-container-highest' : 'text-on-surface-variant bg-surface-container-low'}">${selesai ? '✓ SELESAI' : jalan ? '⚡ SEDANG DIKERJAKAN' : 'RENCANA BARU'}</span>
-      <span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-0.5"><span class="material-symbols-outlined text-[12px] text-tertiary-fixed-dim" style="font-variation-settings:'FILL' 1">star</span>+${l.b} Bintang</span></div></div>
+      <div class="flex items-center gap-2 mt-1"><span class="step-tag font-label-sm text-label-sm px-2 py-0.5 rounded-md ${selesai ? 'text-success-green bg-surface-container-high' : jalan ? 'text-primary bg-surface-container-highest' : 'text-on-surface-variant bg-surface-container-low'}">${selesai ? '✓ SELESAI' : jalan ? '⚡ SEDANG DIKERJAKAN' : 'RENCANA'}</span></div></div>
       ${l.sendiri ? '<span class="hapus material-symbols-outlined text-[18px] text-outline" role="button" aria-label="Hapus">delete</span>' : ''}</div>`;
   }
   L.cita = () => {
     const daftar = $('#steps-list');
-    const asli = $$('.step-card', daftar);
-    const bawaan = asli.map((c, i) => ({ t: $('.step-text', c).textContent.trim(), s: [2, 2, 1, 0, 0][i], b: [15, 15, 20, 15, 25][i] }));
-    if (!S.langkah) S.langkah = bawaan;
+    if (S.cita && !PROFESI[S.cita]) S.cita = null;
+    // Langkah bawaan mengikuti cita-cita yang dipilih; langkah buatan siswa tetap dipertahankan
+    if (!S.langkah || S.langkahUntuk !== S.cita) {
+      const p = PROFESI[S.cita], buat = t => ({ t, s: 0 });
+      const bawaan = p ? [`Membaca profil ${p.nama} dan menyelesaikan misinya`, `Mencari tahu jalur sekolahnya: ${p.sekolah}`, `Mencoba aktivitas: ${p.aktivitas}`, 'Bertanya kepada narasumber Temu Profesi', 'Menceritakan cita-citaku kepada orang tua atau guru'].map(buat) : [];
+      S.langkah = [...bawaan, ...(S.langkah || []).filter(l => l.sendiri)]; S.langkahUntuk = S.cita; simpan();
+    }
     const sorot = () => $$('.step-card', daftar).forEach((c, i) => { if (S.langkah[i].s === 1) c.classList.add('!bg-surface-highlight', '!shadow-[0_3px_0_0_#58B5E8]'); });
     const gambar = () => {
-      daftar.innerHTML = S.langkah.map(htmlLangkah).join(''); sorot();
+      daftar.innerHTML = S.langkah.map(htmlLangkah).join('') || '<p class="font-body-md text-body-md text-on-surface-variant text-center p-3">Pilih cita-citamu dulu, lalu langkahnya akan muncul di sini.</p>'; sorot();
       const n = S.langkah.filter(l => l.s === 2).length, t = S.langkah.length, p = t ? Math.round(n / t * 100) : 0;
       $('#progress-text').textContent = `${n} dari ${t} Selesai (${p}%)`;
       $('#progress-bar-fill').style.width = p + '%';
@@ -453,13 +560,25 @@
     klik($('#btn-close-modal'), tutup); klik($('#btn-cancel-modal'), tutup);
     const tambah = () => {
       const t = input.value.trim(); if (!t) return toast('Tulis dulu langkahmu', '');
-      S.langkah.push({ t: t.slice(0, 120), s: 0, b: 15, sendiri: true }); simpan(); tutup(); gambar();
+      S.langkah.push({ t: t.slice(0, 120), s: 0, sendiri: true }); simpan(); tutup(); gambar();
     };
     klik($('#btn-submit-step'), tambah);
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tambah(); } });
-    klik($('#btn-save-plan'), () => { simpan(); toast('Berhasil Disimpan! ⭐', 'Peta Cita-Citamu tersimpan di perangkat ini.'); });
+    // Refleksi Cita-Cita: jawabannya masuk ke rekap guru
+    const TANYA = [['alasan', 'Mengapa kamu memilih cita-cita itu?'], ['keterampilan', 'Keterampilan apa yang ingin kamu latih?'], ['pelajaran', 'Pelajaran apa yang perlu kamu tekuni?']];
+    const ref = document.createElement('div');
+    ref.className = 'bg-surface-container-lowest rounded-2xl p-4 shadow-[0_4px_0_0_#D8E9F8] flex flex-col gap-3';
+    ref.innerHTML = '<h3 class="font-headline-md text-headline-md text-navy-depth">Refleksi Cita-Citaku</h3>' + TANYA.map(([k, t]) => `<label class="flex flex-col gap-1 font-label-md text-label-md text-navy-depth">${t}<textarea data-r="${k}" maxlength="200" rows="2" class="rounded-2xl bg-surface-highlight px-4 py-3 font-body-md text-body-md">${esc(S.refleksi[k] || '')}</textarea></label>`).join('');
+    $('#btn-save-plan').parentElement.before(ref);
+    $$('[data-r]', ref).forEach(t => t.addEventListener('input', () => { S.refleksi[t.dataset.r] = t.value; simpan(); }));
+    ganti(app, 'Kelas 4 • SDN 5 Wakan', (window.EVAL_KELAS && window.EVAL_KELAS() ? 'Kelas ' + window.EVAL_KELAS() + ' • ' : '') + 'SDN 5 Wakan');
+    klik($('#btn-save-plan'), () => { if (!S.cita) return toast('Pilih cita-citamu dulu', 'Ketuk tombol Pilih Cita-Cita.'); simpan(); toast('Berhasil Disimpan! ⭐', 'Peta Cita-Citamu tersimpan di perangkat ini.'); });
     const tampil = () => {
-      if (!S.cita) return;
+      if (!S.cita) {
+        ganti(app, 'Nahkoda Kapal Laut 🚢', 'Belum dipilih'); ganti(app, 'Menjelajahi samudra luas nusantara', 'Apa cita-citamu?'); ganti(app, 'Ganti Cita-Cita', 'Pilih Cita-Cita'); ganti(app, 'Aktif', '?');
+        $('main img').dataset.ikon = 'help';
+        return;
+      }
       const p = PROFESI[S.cita];
       ganti(app, 'Nahkoda Kapal Laut 🚢', p.nama);
       ganti(app, 'Menjelajahi samudra luas nusantara', AREA[p.area].judul);
@@ -491,140 +610,148 @@
       const m = t.match(/^Aktivitas (Utama:|Kelas:|Kelas Seru!)\s*/);
       if (m) { if (t.length > m[0].length) { aktTeks = n.splitText(n.nodeValue.indexOf(m[0].trim()) + m[0].trim().length); break; } lewatJudul = true; }
     }
-    let aktif = ids[0], kuis = null;
+    const titik = $('header') && $$('header span').find(e => e.textContent.trim() === '•'); if (titik) titik.remove();
+    const n4 = jumlahDi(a), pr = persenDi(a);
+    batang('1 dari 4 Profesi (25%)', pr); ganti(app, '1 dari 4 Profesi (25%)', `${n4} dari 4 Profesi (${pr}%)`);
+    ['1 / 4 Sehat', '1 / 4 Terbuka', '1 / 4 Ahli Terbuka'].forEach(t => ganti(app, t, `${n4} / 4 Selesai`));
+    let aktif = ids[0];
+    // Kotak kuis lama di halaman ini diganti alur misi
+    let kotak = $$('span,p').find(e => e.textContent.trim() === 'Soal 1 dari 3');
+    while (!kotak.textContent.includes('Siapakah yang bertugas')) kotak = kotak.parentElement;
+    while (kotak.parentElement.textContent.trim() === kotak.textContent.trim() || !kotak.textContent.includes('Kuis Cepat')) kotak = kotak.parentElement;
+    kotak.classList.add('hidden');
+    const tm = $$('button, a').find(b => /Coba Tantangan Kuis/.test(b.textContent));
+    const teksMisi = $$('span', tm).find(e => /Coba/.test(e.textContent)) || tm;
+    klik(tm, () => go('misi/' + aktif));
     const pilih = (id, gulir) => {
       aktif = id; const p = PROFESI[id];
       h.childNodes[0].nodeValue = id === ids[0] ? judulDetail + ' ' : p.nama;
       [p.profil, p.tugas, p.sekolah, p.ahli].forEach((t, i) => { if (paragraf[i]) paragraf[i].textContent = t; });
       if (aktTeks) aktTeks.nodeValue = ' ' + p.aktivitas;
-      if (kuis) kuis(id);
+      teksMisi.textContent = `Misi Belajar ${misiDari(id).mapel}`;
       if (gulir) h.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     const btns = $$('button').filter(b => /Pelajari/.test(b.textContent));
+    btns.forEach((b, i) => { // label status tiap kartu mengikuti progres
+      let k = b; while (!k.querySelector('h4')) k = k.parentElement;
+      const s = bintangDari(ids[i]) ? 'Selesai ✓' : 'Belum dimainkan';
+      $$('span', k).forEach(e => [...e.childNodes].filter(x => x.nodeType === 3 && /^(Siap Belajar • Populer|Tersedia|Misi Baru( 💡)?|Aktif Dipilih|Level 2|Level 2 • Tersedia)$/.test(x.nodeValue.trim())).forEach(x => { x.nodeValue = s; }));
+    });
     btns.forEach((b, i) => klik(b, () => { S.dibaca[ids[i]] = true; simpan(); pilih(ids[i], true); }));
     klik(tombol('Putar Suara')[0], () => { const p = PROFESI[aktif]; bicara(`${p.nama}. ${p.profil} ${p.tugas}`); });
     $$('button').filter(b => /Kembali ke Peta/.test(b.textContent)).forEach(b => klik(b, () => go('peta')));
-    kuis = kuisArea(a);
     pilih(ids.includes(awalId) ? awalId : ids[0], false);
-    if (ids.includes(awalId)) setTimeout(() => $('[data-isi]').scrollIntoView({ block: 'center' }), 50);
   }
 
-  function kuisArea(a) {
-    const contoh = { kesehatan: 'Siapakah yang bertugas memeriksa', pendidikan: 'Siapakah yang bertugas membimbing', teknologi: 'Siapakah yang bertugas membuat' }[a];
-    let id = AREA[a].list[0], soalSemua = KUIS[id];
-    const hitung = $$('span,p').find(e => e.textContent.trim() === 'Soal 1 dari 3');
-    let root = hitung.parentElement;
-    while (!root.textContent.includes(contoh)) root = root.parentElement;
-    const q = $$('p,h3,h4', root).find(e => e.textContent.includes(contoh));
-    const label = t => $$('span', root).find(s => s.textContent.trim() === t);
-    const asli = { kesehatan: ['Dokter', 'Petani', 'Nelayan', 'Fotografer'], pendidikan: ['Guru', 'Nelayan', 'Dokter', 'Polisi'], teknologi: ['Programmer', 'Dokter', 'Guru', 'Petani'] }[a];
-    const spans = asli.map(label);
-    const baris_ = spans.map(s => { let e = s; while (e.parentElement && !spans.some(x => x !== s && e.parentElement.contains(x))) e = e.parentElement; return e; });
-    const wadah = baris_[0].parentElement;
-    const tbl = $$('button', root).concat($$('button')).find(b => /Lanjut (Soal 2|Misi Berikutnya)/.test(b.textContent));
-    let kotak = tbl;
-    while (kotak.parentElement && !kotak.parentElement.contains(wadah)) kotak = kotak.parentElement;
-    kotak.classList.add('hidden');
-    const penjelas = $$('p', kotak).sort((x, y) => y.textContent.length - x.textContent.length)[0];
-
-    let no = 0, nyawa = 3, tepat = 0, salah = false, kunci = false;
-    const hati = $$('span', root).filter(s => ['favorite', '❤️'].includes(s.textContent.trim()));
-    const gaya = (i, warna, bayang) => { baris_[i].style.background = warna; baris_[i].style.boxShadow = bayang; };
-
-    // samakan tampilan semua pilihan (belum ada yang dipilih)
-    baris_.forEach((b, i) => {
-      const c = baris_[1].cloneNode(true);
-      c.classList.remove('opacity-80');
-      const daunTeks = [...c.querySelectorAll('*')].filter(e => !e.children.length);
-      daunTeks.find(e => e.textContent.trim() === 'B').textContent = 'ABCD'[i];
-      const isi = daunTeks.find(e => e.textContent.trim() === asli[1]);
-      isi.dataset.isi = 1;
-      daunTeks.filter(e => ['cancel', 'check_circle', 'check'].includes(e.textContent.trim())).forEach(e => e.classList.add('opacity-0'));
-      wadah.replaceChild(c, b); baris_[i] = c;
-      klik(c, () => jawab(i));
-    });
-
-    let opsi;
-    const tampil = () => {
-      const s = soalSemua[no];
-      opsi = acak(s.slice(1, 5)); salah = false; kunci = false;
-      q.textContent = s[0];
-      hitung.textContent = `Soal ${no + 1} dari ${soalSemua.length} • ${PROFESI[id].nama} • ${s[6]}`;
-      opsi.forEach((t, i) => { baris_[i].querySelector('[data-isi]').textContent = t; gaya(i, '', ''); });
-      kotak.classList.add('hidden');
-    };
-    const jawab = i => {
-      if (kunci) return;
-      const s = soalSemua[no];
-      if (opsi[i] === s[1]) {
-        kunci = true; nada(true); if (!salah) tepat++;
-        gaya(i, '#DCFCE7', '0 4px 0 0 #15803D');
-        penjelas.textContent = s[5];
-        const label2 = tbl.querySelector('span:not(.material-symbols-outlined)') || tbl;
-        label2.textContent = no === soalSemua.length - 1 ? 'Lihat Hasil' : `Lanjut Soal ${no + 2}`;
-        kotak.classList.remove('hidden');
-        kotak.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } else {
-        salah = true; nyawa--; nada(false);
-        gaya(i, '#FEF2F2', '0 4px 0 0 #DC2626');
-        baris_[i].classList.remove('goyang'); void baris_[i].offsetWidth; baris_[i].classList.add('goyang');
-        hati.forEach((h, j) => { h.style.opacity = j < nyawa ? 1 : 0.25; });
-        if (nyawa <= 0) { kunci = true; modal('Yuk coba lagi! 💪', '<p class="text-center">Nyawamu habis. Ulangi kuisnya, ya.</p>', [{ teks: 'Ulangi Kuis', fn: () => mulai(id) }, { teks: 'Kembali ke Peta', fn: () => go('peta') }]); }
-      }
-    };
-    klik(tbl, () => {
-      if (no < soalSemua.length - 1) { no++; return tampil(); }
-      const nilai = Math.round(tepat / soalSemua.length * 100), bintang = nilai === 100 ? 3 : nilai >= 60 ? 2 : 1;
-      HASIL = { id, nilai, bintang, total: soalSemua.length, tepat, poin: 30, baru: beriHadiah(id, 30, bintang) };
-      go('hasil/' + id);
-    });
-    function mulai(baru) {
-      id = baru; soalSemua = KUIS[id]; no = 0; nyawa = 3; tepat = 0;
-      hati.forEach(x => { x.style.opacity = 1; });
-      tampil();
-    }
-    tampil();
-    // tombol "Coba Tantangan Kuis" menggulir ke kotak kuis
-    $$('button, a').filter(b => /Coba Tantangan Kuis/.test(b.textContent)).forEach(b => klik(b, () => root.scrollIntoView({ behavior: 'smooth' })));
-    return mulai;
-  }
   L.kesehatan = id => area('kesehatan', id);
   L.pendidikan = id => area('pendidikan', id);
   L.teknologi = id => area('teknologi', id);
 
+  const kepala = judul => `<header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl"><div class="h-20 max-w-[480px] mx-auto px-margin-mobile flex items-center gap-3"><button id="kb" aria-label="Kembali" class="w-11 h-11 rounded-2xl bg-surface-container-lowest shadow-[0_3px_0_0_#D8E9F8] flex items-center justify-center"><span class="material-symbols-outlined">arrow_back</span></button><span class="font-headline-md text-headline-md text-navy-depth">${judul}</span></div></header>`;
+
   /* Area 5 memakai gaya yang sama (di desain Stitch belum ada layarnya) */
-  L.kreatif = awalId => {
-    let id = AREA.kreatif.list.includes(awalId) ? awalId : AREA.kreatif.list[0];
-    let no = 0, tepat = 0, salah = false;
+  L.kreatif = () => {
     app.innerHTML = `<header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-xl"><div class="h-20 max-w-[480px] mx-auto px-margin-mobile flex items-center gap-3"><button id="kb" class="w-11 h-11 rounded-2xl bg-surface-container-lowest shadow-[0_3px_0_0_#D8E9F8] flex items-center justify-center"><span class="material-symbols-outlined">arrow_back</span></button><span class="font-headline-md text-headline-md text-navy-depth">Dunia Kreatif &amp; Seni</span></div></header>
     <main class="w-full max-w-[480px] mx-auto px-margin-mobile pt-20 pb-10 flex flex-col gap-space-md">
       <div class="bg-primary text-on-primary rounded-3xl p-margin shadow-[0_6px_0_0_#0D56AD]"><span class="font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed px-3 py-1 rounded-full">ZONA EKSPLORASI • AREA 5</span><h1 class="font-headline-xl-mobile text-headline-xl-mobile mt-2">Dunia Kreatif &amp; Seni</h1><p class="font-body-md text-body-md">Mengenal para pencipta karya yang indah</p></div>
-      ${AREA.kreatif.list.map(k => { const p = PROFESI[k]; return `<div class="bg-surface-container-lowest rounded-3xl p-space-md shadow-[0_4px_0_0_#D8E9F8] flex flex-col gap-2"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-surface-highlight flex items-center justify-center text-primary"><span class="material-symbols-outlined">${p.ikon}</span></div><h3 class="font-headline-md text-headline-md text-navy-depth">${p.nama}</h3></div><p class="font-body-md text-body-md text-on-surface-variant">${p.profil}</p><button data-p="${k}" class="${MUDA}">Pelajari Profesi</button></div>`; }).join('')}
-      <div id="kq" class="bg-surface-container-lowest rounded-3xl p-space-md shadow-[0_6px_0_0_#D8E9F8] flex flex-col gap-3"></div></main>`;
+      ${AREA.kreatif.list.map(k => { const p = PROFESI[k]; return `<div class="bg-surface-container-lowest rounded-3xl p-space-md shadow-[0_4px_0_0_#D8E9F8] flex flex-col gap-2"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-surface-highlight flex items-center justify-center text-primary"><span class="material-symbols-outlined">${p.ikon}</span></div><div><h3 class="font-headline-md text-headline-md text-navy-depth">${p.nama}</h3><span class="font-label-sm text-label-sm text-primary">${bintangDari(k) ? 'Selesai ' + '⭐'.repeat(bintangDari(k)) : 'Belum dimainkan'}</span></div></div><p class="font-body-md text-body-md text-on-surface-variant">${p.profil}</p><button data-p="${k}" class="${MUDA}">Pelajari Profesi</button></div>`; }).join('')}
+</main>`;
     klik($('#kb'), back);
-    $$('[data-p]').forEach(b => klik(b, () => { const p = PROFESI[b.dataset.p]; modal(p.nama, baris('badge', 'Profil', p.profil) + baris('checklist', 'Tugas', p.tugas) + baris('school', 'Sekolah', p.sekolah) + baris('auto_awesome', 'Keahlian', p.ahli) + baris('lightbulb', 'Aktivitas', p.aktivitas), [{ teks: 'Kerjakan Kuis', fn: () => { id = b.dataset.p; no = 0; tepat = 0; tampil(); $('#kq').scrollIntoView({ behavior: 'smooth' }); } }, { teks: 'Putar Suara', fn: () => bicara(p.nama + '. ' + p.profil) }, { teks: 'Tutup' }]); }));
-    const kq = $('#kq');
+    $$('[data-p]').forEach(b => klik(b, () => { const p = PROFESI[b.dataset.p]; S.dibaca[b.dataset.p] = true; simpan(); modal(p.nama, baris('badge', 'Profil', p.profil) + baris('checklist', 'Tugas', p.tugas) + baris('school', 'Sekolah', p.sekolah) + baris('auto_awesome', 'Keahlian', p.ahli) + baris('lightbulb', 'Aktivitas', p.aktivitas), [{ teks: 'Mulai Misi Belajar', fn: () => { K = null; go('misi/' + b.dataset.p); } }, { teks: 'Putar Suara', fn: () => bicara(p.nama + '. ' + p.profil) }, { teks: 'Tutup' }]); }));
+  };
+
+  /* ---------- misi belajar (isi di js/misi.js) ---------- */
+  const IKON_MAPEL = { IPA: 'science', IPS: 'public', Matematika: 'calculate', 'Bahasa Indonesia': 'menu_book', 'Bahasa Inggris': 'translate', PJOK: 'directions_run', 'Pendidikan Pancasila': 'handshake', 'Seni Budaya': 'palette' };
+  L.misi = id => {
+    const p = PROFESI[id];
+    if (!p) return go('peta');
+    const x = misiDari(id), LANGKAH = ['Cerita', 'Rahasianya', 'Latihan', 'Coba Sendiri'];
+    const tebakan = acak(x.tebak.slice(1)), pilihan = acak(x.latihan.slice(1, 5));
+    let no = 0, tebak = null, benar = false;
+    const kotak = (ikon, judul, isi, warna = 'bg-surface-container-lowest') => `<div class="${warna} rounded-3xl p-margin shadow-[0_4px_0_0_#D8E9F8] flex flex-col gap-2"><p class="flex items-center gap-2 font-label-lg text-label-lg text-primary"><span class="material-symbols-outlined">${ikon}</span>${judul}</p>${isi}</div>`;
+    const opsi = (daftar, tanda) => daftar.map((t, i) => `<button data-o="${i}" class="w-full min-h-[54px] rounded-2xl bg-surface-container-lowest shadow-[0_4px_0_0_#D8E9F8] text-navy-depth font-body-lg text-body-lg text-left px-4 py-2" style="${tanda(t)}">${esc(t)}</button>`).join('');
+    const besar = t => `<p class="font-body-lg text-body-lg text-navy-depth">${esc(t)}</p>`;
+    const HIJAU = 'background:#DCFCE7;box-shadow:0 4px 0 0 #15803D';
+    const lanjut = (teks, mati) => `<button id="ms-lanjut" class="${BIRU}" ${mati ? 'disabled style="opacity:.45"' : ''}>${teks}</button>`;
+    const suara = () => [x.cerita + ' ' + x.tebak[0], x.konsep.join(' ') + ' ' + x.istilah, x.latihan[0], x.coba + ' ' + x.guna][no];
     const tampil = () => {
-      const s = KUIS[id][no]; salah = false;
-      kq.innerHTML = `<h3 class="font-headline-md text-headline-md text-navy-depth">Kuis ${PROFESI[id].nama}</h3><span class="font-label-md text-label-md text-primary">Soal ${no + 1} dari 5 • ${s[6]}</span><p class="font-body-lg text-body-lg">${s[0]}</p>`;
-      acak(s.slice(1, 5)).forEach(t => {
-        const b = document.createElement('button');
-        b.className = 'w-full min-h-[54px] rounded-2xl bg-surface-container-low shadow-[0_4px_0_0_#D8E9F8] font-body-lg text-body-lg text-left px-4';
-        b.textContent = t;
-        b.onclick = () => {
-          if (t !== s[1]) { salah = true; nada(false); b.style.background = '#FEF2F2'; return toast('Belum tepat', 'Coba pilihan lain.'); }
-          nada(true); if (!salah) tepat++;
-          modal('Jawaban Tepat! 🎉', `<p class="text-center">${esc(s[5])}</p>`, [{ teks: 'Lanjut', fn: () => {
-            if (++no < 5) return tampil();
-            const nilai = Math.round(tepat / 5 * 100), bintang = nilai === 100 ? 3 : nilai >= 60 ? 2 : 1;
-            HASIL = { id, nilai, bintang, total: 5, tepat, poin: 30, baru: beriHadiah(id, 30, bintang) };
-            go('hasil/' + id);
-          } }]);
-        };
-        kq.appendChild(b);
+      const isi = [
+        () => kotak(p.ikon, 'Di tempat kerja ' + esc(p.nama), besar(x.cerita)) +
+          `<p class="font-headline-md text-headline-md text-navy-depth">${esc(x.tebak[0])}</p>` + opsi(tebakan, t => (tebak === null ? '' : t === x.tebak[1] ? HIJAU : t === tebak ? 'background:#FEF9C3' : 'opacity:.6')) +
+          (tebak === null ? '<p class="font-body-md text-body-md text-on-surface-variant text-center">Tebak saja dulu, tidak ada nilainya.</p>' : `<p class="font-body-lg text-body-lg text-center">${tebak === x.tebak[1] ? 'Tebakanmu jitu! Ayo cari tahu alasannya.' : 'Tebakan yang menarik! Jawabannya yang hijau. Kenapa, ya?'}</p>`) + lanjut('Buka Rahasianya', tebak === null),
+        () => x.konsep.map((t, i) => `<div class="bg-surface-container-lowest rounded-3xl p-4 shadow-[0_4px_0_0_#D8E9F8] flex gap-3"><span class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-lg text-label-lg shrink-0">${i + 1}</span>${besar(t)}</div>`).join('') +
+          kotak(IKON_MAPEL[x.mapel], 'Kata sekolahnya', besar(x.istilah), 'bg-surface-highlight') + lanjut('Lanjut Latihan'),
+        () => kotak('edit_note', 'Bantu ' + esc(p.nama), besar(x.latihan[0])) + opsi(pilihan, t => (benar && t === x.latihan[1] ? HIJAU : '')) + (benar ? kotak('lightbulb', 'Kenapa?', besar(x.latihan[5]), 'bg-surface-highlight') : '') + lanjut('Lanjut', !benar),
+        () => kotak('science', 'Coba sendiri, yuk!', besar(x.coba)) + kotak('work', 'Dipakai untuk apa?', besar(x.guna), 'bg-surface-highlight') +
+          `<p class="font-headline-md text-headline-md text-navy-depth text-center">Bagaimana belajar dengan cara ini?</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[['😕', 'Biasa saja'], ['🙂', 'Seru'], ['🤩', 'Seru sekali']].map(([e, t], i) => `<button data-rasa="${i + 1}" aria-pressed="${S.rasa[id] === i + 1}" class="rounded-2xl p-3 font-label-md text-label-md ${S.rasa[id] === i + 1 ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-navy-depth'}"><span style="font-size:28px;line-height:36px;display:block">${e}</span>${t}</button>`).join('')}</div>` + lanjut('Mulai Kuis', !S.rasa[id])
+      ][no]();
+      app.innerHTML = kepala('Misi ' + esc(p.nama)) + `<main class="w-full max-w-[480px] mx-auto px-margin-mobile pt-24 pb-10 flex flex-col gap-space-md">
+        <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-1 bg-tertiary-fixed text-on-tertiary-fixed px-3 py-1 rounded-full font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">${IKON_MAPEL[x.mapel]}</span>${esc(x.mapel)}</span><button id="ms-suara" class="flex items-center gap-1 text-primary font-label-md text-label-md p-3"><span class="material-symbols-outlined text-[20px]">volume_up</span>Dengarkan</button></div>
+        <div><h1 class="font-headline-lg text-headline-lg text-navy-depth">${esc(x.topik)}</h1><p class="font-label-md text-label-md text-on-surface-variant">Langkah ${no + 1} dari 4: ${LANGKAH[no]}</p></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${LANGKAH.map((_, i) => `<div style="height:8px;border-radius:9px;background:${i <= no ? '#005ab6' : '#D8E9F8'}"></div>`).join('')}</div>${isi}</main>`;
+      klik($('#kb'), () => { if (no) { no--; pindah(); } else back(); });
+      klik($('#ms-suara'), () => bicara(suara()));
+      $$('[data-o]').forEach(b => klik(b, () => {
+        const t = (no ? pilihan : tebakan)[+b.dataset.o], y = window.scrollY;
+        if (no === 0) { if (tebak !== null) return; tebak = t; nada(true); }
+        else {
+          if (benar) return;
+          if (t !== x.latihan[1]) { nada(false); b.style.background = '#FEF2F2'; b.classList.remove('goyang'); void b.offsetWidth; b.classList.add('goyang'); return toast('Belum tepat', 'Ingat lagi rahasianya, lalu coba pilihan lain.'); }
+          benar = true; nada(true);
+        }
+        const pesan = document.getElementById('jc-toast'); if (pesan) pesan.remove(); // jangan menutupi tombol Lanjut
+        tampil(); window.scrollTo(0, y); $('#ms-lanjut').scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }));
+      $$('[data-rasa]').forEach(b => klik(b, () => { S.rasa[id] = +b.dataset.rasa; simpan(); const y = window.scrollY; tampil(); window.scrollTo(0, y); }));
+      $('#ms-lanjut').addEventListener('click', () => {
+        if (no < 3) { no++; return pindah(); }
+        S.misi[id] = true; S.dibaca[id] = true; simpan(); K = null;
+        location.replace('#/kuis/' + id);
       });
     };
+    const pindah = () => { if (window.speechSynthesis) speechSynthesis.cancel(); tampil(); window.scrollTo(0, 0); };
     tampil();
+  };
+
+  /* ---------- permainan Cocokkan Alat ---------- */
+  L.cocok = () => {
+    const pilihan = acak(URUT.filter(terbuka).flatMap(a => AREA[a].list)).slice(0, 4);
+    const kiri = pilihan, kanan = acak(pilihan);
+    let a = null, b = null, benar = 0, salah = 0;
+    const kotak = (id, sisi) => { const [t, i] = sisi === 'a' ? [PROFESI[id].nama, PROFESI[id].ikon] : ALAT[id]; return `<button data-${sisi}="${id}" class="w-full min-h-[56px] rounded-2xl bg-surface-container-lowest text-navy-depth shadow-[0_4px_0_0_#D8E9F8] flex flex-col items-center justify-center gap-1 p-3 text-center font-label-md text-label-md" style="height:104px"><span class="material-symbols-outlined text-primary">${i}</span>${esc(t)}</button>`; };
+    app.innerHTML = kepala('Cocokkan Alat') + `<main class="w-full max-w-[480px] mx-auto px-margin-mobile pt-24 pb-10 flex flex-col gap-space-md">
+      <p class="font-body-lg text-body-lg text-navy-depth">Ketuk satu profesi, lalu ketuk alat atau bahan yang dipakainya bekerja.</p>
+      <div class="grid grid-cols-2 gap-3"><div class="flex flex-col gap-3">${kiri.map(id => kotak(id, 'a')).join('')}</div><div class="flex flex-col gap-3">${kanan.map(id => kotak(id, 'b')).join('')}</div></div></main>`;
+    klik($('#kb'), () => go('beranda'));
+    const warna = (e, w) => { e.style.background = w; };
+    const cek = () => {
+      if (!a || !b) return;
+      const x = a, y = b; a = b = null;
+      if (x.dataset.a === y.dataset.b) {
+        nada(true); benar++; [x, y].forEach(e => { warna(e, '#DCFCE7'); e.disabled = true; });
+        if (benar < pilihan.length) return;
+        const dapat = S.cocok < 10; S.cocok++; simpan();
+        modal('Semua cocok! 🎉', `<p class="text-center">${salah ? `Selesai dengan ${salah} kali salah pasang.` : 'Tidak ada yang salah pasang!'} ${dapat ? '+10 poin' : ''}</p>`, [{ teks: 'Main Lagi', fn: () => render() }, { teks: 'Kembali', fn: () => go('beranda') }], true);
+      } else {
+        nada(false); salah++; [x, y].forEach(e => { warna(e, ''); e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); });
+        toast('Belum cocok', 'Coba pasangan yang lain.');
+      }
+    };
+    $$('[data-a]').forEach(e => klik(e, () => { if (a) warna(a, ''); a = e; warna(e, '#C2E8FF'); cek(); }));
+    $$('[data-b]').forEach(e => klik(e, () => { if (b) warna(b, ''); b = e; warna(e, '#C2E8FF'); cek(); }));
+  };
+
+  /* ---------- Temu Profesi (sisi siswa) ---------- */
+  L.temu = () => {
+    const isian = (i, k, label) => `<label class="flex flex-col gap-1 font-label-md text-label-md text-navy-depth">${label}<textarea data-t="${i}" data-k="${k}" maxlength="200" rows="2" class="rounded-2xl bg-surface-highlight px-4 py-3 font-body-md text-body-md">${esc((S.tanya[i] || {})[k] || '')}</textarea></label>`;
+    app.innerHTML = kepala('Temu Profesi') + `<main class="w-full max-w-[480px] mx-auto px-margin-mobile pt-24 pb-10 flex flex-col gap-space-md">
+      <p class="font-body-lg text-body-lg text-navy-depth">Kita akan bertemu praktisi langsung di sekolah. Siapkan pertanyaanmu, ya!</p>
+      ${window.DAFTAR_NARASUMBER().map((n, i) => `<div class="bg-surface-container-lowest rounded-3xl p-margin shadow-[0_4px_0_0_#D8E9F8] flex flex-col gap-3"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-surface-highlight flex items-center justify-center text-primary"><span class="material-symbols-outlined">${i ? 'groups' : 'sailing'}</span></div><div class="flex-1 min-w-0"><p class="font-label-sm text-label-sm text-primary">${esc(n.tahap)}</p><h3 class="font-headline-md text-headline-md text-navy-depth">${esc(n.nama || 'Segera diumumkan')}</h3><p class="font-body-md text-body-md text-on-surface-variant">${esc([n.profesi || n.bidang, n.asal, n.waktu].filter(Boolean).join(' • '))}</p></div></div>
+        ${isian(i, 'tanya', 'Yang ingin kutanyakan')}${isian(i, 'belajar', 'Yang kupelajari setelah bertemu')}</div>`).join('')}
+      <button id="tm" class="${BIRU}">Simpan</button></main>`;
+    klik($('#kb'), () => go('beranda'));
+    $$('[data-t]').forEach(t => t.addEventListener('input', () => { (S.tanya[t.dataset.t] = S.tanya[t.dataset.t] || {})[t.dataset.k] = t.value; simpan(); }));
+    klik($('#tm'), () => { simpan(); toast('Tersimpan!', 'Jangan ragu bertanya saat praktisi datang.'); });
   };
 
   /* ---------- pengaturan ---------- */
@@ -634,18 +761,20 @@
     app.innerHTML = tpl.content.querySelector('header').outerHTML + `<main class="w-full max-w-[480px] mx-auto px-margin-mobile pt-24 pb-28 flex flex-col gap-space-md">
       <div class="bg-surface-container-lowest rounded-3xl p-margin shadow-[0_4px_0_0_#D8E9F8] flex flex-col gap-2"><label for="nm" class="font-headline-md text-headline-md text-navy-depth">Nama Petualang</label><input id="nm" maxlength="14" class="w-full min-h-[52px] rounded-2xl bg-surface-highlight px-4 font-body-lg text-body-lg" value="${esc(S.nama)}"><button id="sn" class="${BIRU}">Simpan Nama</button></div>
       <button id="ss" class="${MUDA}">Suara: ${S.suara ? 'Nyala 🔊' : 'Mati 🔇'}</button>
+      ${window.EVAL_KELAS() ? '' : `<button id="kl" class="${MUDA}">Materi kelas: ${S.kelas} (ketuk untuk ganti)</button>`}
       <button id="sg" class="${MUDA}">Mode Guru (buka semua area): ${S.semuaTerbuka ? 'Aktif' : 'Mati'}</button>
       <button id="sk" class="${MUDA}">Koleksi Kartu Profesi</button>
       <button id="sh" class="${MUDA}">Halaman Depan</button>
       <button id="sr" class="${BTN}bg-error-container text-on-error-container shadow-[0_4px_0_0_#93000a]">Ulang dari Awal</button></main>` + tpl.content.querySelector('nav').outerHTML;
     ganti($('header'), 'Beranda', 'Pengaturan');
     umum('pengaturan');
-    klik($('#sn'), () => { S.nama = $('#nm').value.trim() || 'Budi'; simpan(); toast('Nama tersimpan', 'Halo, ' + S.nama + '!'); });
+    klik($('#sn'), () => { S.nama = $('#nm').value.trim() || 'Petualang'; simpan(); toast('Nama tersimpan', 'Halo, ' + S.nama + '!'); });
     klik($('#ss'), () => { S.suara = !S.suara; simpan(); render(); });
-    klik($('#sg'), () => { S.semuaTerbuka = !S.semuaTerbuka; simpan(); render(); });
+    klik($('#kl'), () => { S.kelas = S.kelas === 'IV' ? 'V' : 'IV'; K = null; simpan(); render(); });
+    klik($('#sg'), () => window.MINTA_PIN(() => { S.semuaTerbuka = !S.semuaTerbuka; simpan(); render(); }));
     klik($('#sk'), () => go('koleksi'));
     klik($('#sh'), () => go('splash'));
-    klik($('#sr'), () => modal('Hapus semua progres?', '<p class="text-center">Poin, bintang, dan peta cita akan kembali ke awal.</p>', [{ teks: 'Batal' }, { teks: 'Ya, Hapus', fn: () => { S = awal(); K = HASIL = null; simpan(); go('splash'); } }]));
+    klik($('#sr'), () => window.MINTA_PIN(() => modal('Hapus progres permainan?', '<p class="text-center">Poin, bintang, kartu, peta cita, dan pertanyaan Temu Profesi akan kembali ke awal. Hasil tes tidak ikut terhapus.</p>', [{ teks: 'Batal' }, { teks: 'Ya, Hapus', fn: () => { S = Object.assign(awal(), { nama: S.nama, suara: S.suara }); K = HASIL = null; simpan(); go('splash'); } }])));
   };
 
   /* ---------- router ---------- */
@@ -654,15 +783,18 @@
     if (window.speechSynthesis) speechSynthesis.cancel();
     const [nama = 'splash', arg] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     const layar = L[nama] ? nama : 'splash';
+    const areaTujuan = AREA[layar] ? layar : ['profesi', 'misi', 'kuis', 'benar', 'hasil'].includes(layar) && PROFESI[arg] ? PROFESI[arg].area : null;
+    if ((areaTujuan || layar === 'cocok') && window.EVAL_WAJIB_PRE && window.EVAL_WAJIB_PRE()) { location.replace('#/evaluasi'); return toast('Tes Awal dulu, ya!', 'Setelah itu kamu bisa bermain.'); }
+    if (areaTujuan && !terbuka(areaTujuan)) { location.replace('#/peta'); return toast('Dunia ini masih terkunci', 'Lihat syaratnya di peta.'); }
     const scr = SCREENS[layar];
     document.body.className = scr ? scr.cls : 'bg-surface font-body-md text-on-surface flex flex-col min-h-screen';
     app.innerHTML = scr ? scr.html : '';
     window.scrollTo(0, 0);
     $$('#modal-new-step, #cardDetailModal, #lockedHintModal').forEach(m => { m.style.zIndex = 60; });
     if (scr) umum(layar);
-    L[layar](arg || (['profesi', 'kuis', 'benar', 'hasil'].includes(layar) ? 'nelayan' : undefined));
+    L[layar](arg || (['profesi', 'misi', 'kuis', 'benar', 'hasil'].includes(layar) ? 'nelayan' : undefined));
   }
-  if (window.EVAL) window.EVAL({ L, app, $, $$, klik, go, esc, toast, modal, BIRU, MUDA, BTN, simpan, awal, get S() { return S; }, set S(v) { S = v; K = HASIL = null; } });
+  if (window.EVAL) window.EVAL({ L, app, $, $$, klik, go, esc, toast, modal, BIRU, MUDA, BTN, simpan, awal, bintangDari, get S() { return S; }, set S(v) { S = v; K = HASIL = null; } });
   window.addEventListener('hashchange', render);
   render();
 })();
